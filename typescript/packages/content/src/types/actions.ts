@@ -1,7 +1,7 @@
 import type {
     Toolset,
-    NamedDefinition,
-    NamedGroupDefinition
+    Descriptor,
+    GroupDescriptor
 } from "ox-watt"
 import type { RichTextContext, EditorAction } from "./editor"
 
@@ -9,14 +9,14 @@ import type { RichTextContext, EditorAction } from "./editor"
 /**
  * Define a variable and related information.
  */
-export interface Variable extends NamedDefinition {
+export interface Variable extends Descriptor {
 }
 
 /**
  * A group of variables.
  */
 export interface VariableGroup
-    extends NamedGroupDefinition<Variable>
+    extends GroupDescriptor<Variable>
 {
 }
 

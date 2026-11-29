@@ -1,10 +1,10 @@
 import type { ComputedRef, Ref } from "vue";
 import type { Registry, UseRegistry } from "../../composables/registry"
-import type { NamedDefinitionBase } from "../../utils/types"
+import type { DescriptorBase } from "../../types"
 
 
 export interface BaseAction<TContext>
-    extends NamedDefinitionBase
+    extends DescriptorBase
 {
     /** Determines whether the action is visible. */
     isVisible?: (context: TContext) => boolean;

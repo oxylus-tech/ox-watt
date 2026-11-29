@@ -34,6 +34,9 @@ class Value(models.Model):
         default=Status.ACTIVE,
     )
 
+    class Meta:
+        verbose_name = "Value"
+
 
 class TreeNode(_TreeNode):
     name = models.CharField(_("Name"), max_length=32, default="")

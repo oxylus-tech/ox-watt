@@ -61,9 +61,9 @@ class FileSettings(conf.Settings):
         return path
 
 
-files_settings: FileSettings = FileSettings("OX_FILES")
+files_settings: FileSettings = FileSettings("OW_FILES")
 """
-Settings used by file models by default, using key ``OX_FILES``.
+Settings used by file models by default, using key ``OW_FILES``.
 """
 
 resolve = files_settings.resolve

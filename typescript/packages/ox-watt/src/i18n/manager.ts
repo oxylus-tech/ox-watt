@@ -1,6 +1,6 @@
 import { createI18n, type Composer } from 'vue-i18n';
 
-import type { NamedDefinitionBase } from "../utils/types"
+import type { DescriptorBase } from "../types"
 import { detectLocale } from './locale';
 import { getStaticLocaleResources, getDomLocaleResources, } from './resources';
 
@@ -337,7 +337,7 @@ export function tobj<const TKeys extends string[]>(
 }
 
 
-export function tNamedI18n(prefix: string): Omit<NamedDefinitionBase, "name"> {
+export function tNamedI18n(prefix: string): Omit<DescriptorBase, "name"> {
     return tobj(prefix, ["title", "description"])
 }
 

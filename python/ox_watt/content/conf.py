@@ -2,7 +2,7 @@ from pathlib import Path
 
 from django.conf import settings
 
-from ox.utils import conf
+from ox_watt.django import conf
 
 
 class Settings(conf.Settings):
@@ -50,7 +50,7 @@ class Settings(conf.Settings):
     """
     ALLOWED_STYLES = ["text-align", "font-weight", "font-style", "color", "background-color"]
     """ Allowed inline tags styles. """
-    ALLOWED_PROTOCOLS = ["https", "mailto", "tel"]
+    ALLOWED_URL_SCHEMES = ["https", "mailto", "tel"]
     """ Allowed URL protocols. """
 
     STATIC_DIR = "ox_content/bundles"
@@ -69,7 +69,7 @@ class Settings(conf.Settings):
         return Path(settings.STATIC_DIR) / self.STATIC_DIR
 
 
-ox_content_settings: Settings = Settings("OX_CONTENT")
+ow_content_settings: Settings = Settings("OW_CONTENT")
 """
-Settings used by ``ox_content`` application, using key ``OX_CONTENT``.
+Settings used by ``ow_content`` application, using key ``OW_CONTENT``.
 """

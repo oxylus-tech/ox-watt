@@ -46,6 +46,11 @@ jwt = [
     "djangorestframework>=3.10",
     "pyjwt>=2.15.1",
 ]
+content = [
+    "django>=5.0",
+    "djangorestframework>=3.10",
+    "nh3>=0.3.8",
+]
 
 #[project.scripts]
 #ox-orch = "ox_orch.cli:cli"

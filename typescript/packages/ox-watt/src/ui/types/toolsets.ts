@@ -1,6 +1,6 @@
 import type { ComputedRef, Ref, Component } from "vue";
 
-import type { NamedGroupDefinitionBase } from "../../utils/types"
+import type { GroupDescriptorBase } from "../../types"
 import type { Registry, UseRegistry } from "../../composables/registry"
 import type { AnyAction, ActionInstance } from "./actions"
 
@@ -14,7 +14,7 @@ export interface Toolset<
     TContext,
     TAction extends AnyAction<TContext> = AnyAction<TContext>
 >
-    extends NamedGroupDefinitionBase<any>
+    extends GroupDescriptorBase<any>
 {
     /**
      * Children of the toolset (action and nested toolset).

@@ -90,7 +90,7 @@ class Renderer:
     def get_template_dirs(self) -> Iterable[str]:
         """Return template directory lookup."""
         # Ensure to use strings as path
-        return [f"{dir}" for dir in self.template_dirs]
+        return [str(dir) for dir in self.template_dirs]
 
     # FIXME: the whole stack below may disappear
 

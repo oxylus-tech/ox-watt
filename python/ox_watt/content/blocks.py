@@ -1,7 +1,6 @@
 from dataclasses import dataclass
 
 from bs4 import BeautifulSoup, Tag
-from django.utils.translation import gettext_lazy as _
 
 
 __all__ = ("DynamicBlock", "VariableBlock", "IfVariableBlock")
@@ -24,18 +23,8 @@ class DynamicBlock:
     This is used by frontend text editor to know which capabilities are available
     for rendering user content.
     """
-    inline: bool = False
-    """ Rendered block is inline. """
     repl: str = ""
     """ Replacement string formatted with the result of :py:meth:`validate` """
-
-    label: str = ""
-    """ Label displayed to user (as on menu activator). """
-    icon: str = ""
-    """ Dynamic block's icon. """
-
-    group: str = ""
-    """ Allows to group blocks by behaviors (used by frontend). """
 
     @property
     def tag(self):
@@ -44,7 +33,6 @@ class DynamicBlock:
     def run(self, renderer, soup):
         """Convert dynamic block into Django template code."""
         for node in soup.find_all(self.tag, {"data-block": self.name}):
-            print(self.name, self.tag, node)
             values = self.validate(renderer, node)
             if values is not None:
                 self.convert_node(node, values)
@@ -85,11 +73,6 @@ class VariableBlock(DynamicBlock):
 
     repl: str = "{{{{ {variable} }}}}"
     name: str = "variable"
-    group: str = "variable"
-
-    inline: bool = True
-    label: str = _("Insert a variable")
-    icon: str = "mdi-variable"
 
     def validate(self, renderer, el):
         """Ensure provided attribute matches a renderer variable."""
@@ -104,9 +87,4 @@ class IfVariableBlock(VariableBlock):
     """A condition based on the existence of the provided variable."""
 
     repl: str = "{{% if {variable} %}}{content}{{% endif %}}"
-    group: str = "variable"
     name: str = "ifvariable"
-    inline: bool = False
-
-    label: str = _("Display content if variable is set.")
-    icon: str = "mdi-application-variable-outline"

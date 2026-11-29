@@ -60,6 +60,10 @@ class Settings:
     """
 
     def __init__(self, key, source=settings):
+        self.reset(key, source)
+
+    def reset(self, key, source=settings):
+        """Reset settings using the provided key and (optional) source."""
         self._overrides = getattr(source, key, None)
 
     def __getattribute__(self, name):

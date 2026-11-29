@@ -4,22 +4,18 @@ from rest_framework import serializers
 
 from ox.core.serializers import ModelSerializer
 
-from . import models, mixins
+from . import mixins
 
 
 __all__ = (
     "RichTextField",
     "StripCharField",
     # ----
-    "DynamicBlockSerializer",
-    "VariableInfoSerializer",
-    "RendererSerializer",
-    # ----
-    "TemplatePackSerializer",
+    "MessageSerializer",
+    # "TemplatePackSerializer",
 )
 
 
-# ---- Reusable serializer/fields ----
 class RichTextField(mixins.RichTextFieldMixin, serializers.CharField):
     """Handles cleaning input HTML rich text content."""
 
@@ -34,46 +30,7 @@ class StripCharField(serializers.CharField):
         return strip_tags(value).strip()
 
 
-# ---- Dynamic Blocks ----
-class DynamicBlockSerializer(serializers.Serializer):
-    """Serialize a :py:class:`~.blocks.DynamicBlock`."""
-
-    name = serializers.CharField()
-    group = serializers.CharField()
-    label = serializers.CharField()
-    icon = serializers.CharField()
-    inline = serializers.BooleanField()
-
-
-class VariableInfoSerializer(serializers.Serializer):
-    label = serializers.CharField()
-    description = serializers.CharField()
-    optional = serializers.BooleanField()
-
-
-class RendererSerializer(serializers.Serializer):
-    """Serialize a :py:class:`~.renderers.Renderer` informations.
-
-    Note: variables are rendered as a list with extra value ``name``.
-    """
-
-    blocks = DynamicBlockSerializer(many=True)
-
-    def to_representation(self, instance):
-        data = super().to_representation(instance)
-
-        vars_ser = VariableInfoSerializer(instance.variables.values(), many=True)
-        vars = []
-        for name, info in zip(instance.variables.keys(), vars_ser.data):
-            vars.append({"name": name, **info})
-        data["variables"] = vars
-        return data
-
-
-# ---- Models ----
-
-
-class MessageSerializer(serializers.Serializer):
+class MessageSerializer(ModelSerializer):
     """
     Base serializer for a :py:class:`~.models.Message`.
 
@@ -85,15 +42,9 @@ class MessageSerializer(serializers.Serializer):
     content = RichTextField()
 
     class Meta:
-        thread_field = "thread"
-        """ Specify which field to treat as thread. """
-        fields = ("id", "author", "author_name", "content", "created", "updated", "thread", "source")
+        """Specify which field to treat as thread or source."""
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        thread_field = getattr(self.Meta, "thread_field", MessageSerializer.Meta.thread_field)
-        if self.instance and thread_field in self.fields:
-            self.fields.get(thread_field).read_only = True
+        fields = ("id", "author", "author_name", "content", "created", "updated", "source")
 
     def get_name(self, obj):
         return obj.author.get_full_name()
@@ -112,17 +63,17 @@ class MessageSerializer(serializers.Serializer):
         return None
 
 
-class TemplatePackSerializer(ModelSerializer):
-    template_dir = serializers.CharField()
-    static_dir = serializers.CharField()
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        if request := self.context.get("request"):
-            if not request.user.has_perm("ox_content.change_templatepack"):
-                del self.fields["template_dir"]
-                del self.fields["static_dir"]
-
-    class Meta:
-        model = models.TemplatePack
-        fields = "__all__"
+# class TemplatePackSerializer(ModelSerializer):
+#     template_dir = serializers.CharField()
+#     static_dir = serializers.CharField()
+#
+#     def __init__(self, *args, **kwargs):
+#         super().__init__(*args, **kwargs)
+#         if request := self.context.get("request"):
+#             if not request.user.has_perm("ox_content.change_templatepack"):
+#                 del self.fields["template_dir"]
+#                 del self.fields["static_dir"]
+#
+#     class Meta:
+#         model = models.TemplatePack
+#         fields = "__all__"

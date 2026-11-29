@@ -16,6 +16,9 @@ Required dependencies (with dependency group: ``django, files``):
 
 """
 
+from ..utils.package import require_optional_deps
 from . import processors, models
+
+require_optional_deps("files", ["pymupdf", "PIL"])
 
 __all__ = ("processors", "models")
