@@ -12,11 +12,11 @@ class FileSettings(conf.Settings):
     Setting class used by the files module.
     """
 
-    MEDIA_DIR: Path = settings.MEDIA_ROOT / "ox_files"
+    FILES_ROOT: Path = "ow_files"
     """ MEDIA directory """
-    UPLOAD_DIR: str = "ox_files/uploads"
+    UPLOAD_DIR: str = "uploads"
     """ Subdirectory in media dir where to upload files. """
-    PREVIEW_DIR: str = "ox_files/previews"
+    PREVIEW_DIR: str = "previews"
     """ Directory in media dir which to save previews. """
 
     FILE_SIZE_LIMIT = 15 * 1024 * 1024
@@ -35,16 +35,21 @@ class FileSettings(conf.Settings):
     """ List of file processors. """
 
     @property
+    def files_root(self) -> Path:
+        """Return full path to the root files directory."""
+        return settings.MEDIA_ROOT / self.FILES_ROOT
+
+    @property
     def upload_dir(self) -> Path:
         """Return full path to upload dir."""
         # We enforce media to be protected
-        return self.MEDIA_DIR / self.UPLOAD_DIR
+        return self.files_root / self.UPLOAD_DIR
 
     @property
     def preview_dir(self) -> Path:
         """Return full path to preview dir."""
         # We enforce media to be protected
-        return self.MEDIA_DIR / self.PREVIEW_DIR
+        return self.files_root / self.PREVIEW_DIR
 
     def resolve(self, path: str, relative: bool = False):
         """Resolve path under file upload directory.

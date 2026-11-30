@@ -4,7 +4,12 @@ from django.db import models
 from django.utils.translation import gettext_lazy as _
 
 from ox_watt.django.models import UUID
-from ox_watt.django.models.tree import TreeNode as _TreeNode
+from ox_watt.django.models.tree import (
+    TreeNode as _TreeNode,
+    TreeNodeConfig,
+    TreeLeaf,
+    TreeLeafConfig,
+)
 from ox_watt.files.models import BaseFile, BaseFolder
 
 
@@ -40,6 +45,20 @@ class Value(models.Model):
 
 class TreeNode(_TreeNode):
     name = models.CharField(_("Name"), max_length=32, default="")
+
+
+class FolderNode(_TreeNode):
+    """Tree node supporting attached files."""
+
+    _node_config = TreeNodeConfig(leaves_field="files")
+
+
+class FileNode(TreeLeaf):
+    """Leaf attached to a folder."""
+
+    _node_config = TreeLeafConfig(parent_field="folder")
+
+    folder = models.ForeignKey(FolderNode, models.CASCADE, related_name="files")
 
 
 class Folder(BaseFolder):

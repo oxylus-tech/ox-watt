@@ -6,11 +6,12 @@ from typing import Type
 
 from django.db import models, transaction
 from django.conf import settings
-from django.core.exceptions import ValidationError, FieldDoesNotExist
+from django.core.exceptions import FieldDoesNotExist
 from django.utils.translation import gettext_lazy as _
 from django.urls import reverse
 
 from ox_watt.django.models import Described, Timestamped, UUID
+from ox_watt.django.models.tree import TreeLeaf, TreeLeafConfig
 
 from ..conf import files_settings
 from .. import processors
@@ -52,24 +53,25 @@ def file_upload_to(instance, filename) -> str:
     return instance._settings.resolve(path, relative=True)
 
 
-class BaseFile(Described, Timestamped, UUID):
+class BaseFile(Described, Timestamped, UUID, TreeLeaf):
     """
     This class represent a file.
 
-    Files are looked up for a matching :py:class:`~.processors.FileProcessor` (reading mime-type). A processors
+    Files are looked up for a matching :py:class:`~.processors.FileProcessor` (reading mime-type). A processor
     handles different tasks such as creating preview (thumbnails) or getting metadata. In order to do so, it uses
     :py:data:`~.processors.registry` that provides helpers to read mime types and register file processors.
 
     Folders
     -------
 
-    A file can be nested under a :py:attr:`parent` folder. If ``None`` is provided, then it will be
+    A file can MUST be nested under a :py:attr:`parent` folder. If ``None`` is provided, then it will be
     at the root of the filesystem.
 
-    If you want to add folder, you must add the ``folder`` foreign key:
+    You must add the ``folder`` foreign key:
 
         - Reverse name as ``files``.
         - One Folder concrete subclass per File subclass.
+        - Required (so no ``null=True``)
 
     Settings
     --------
@@ -77,13 +79,17 @@ class BaseFile(Described, Timestamped, UUID):
     The model uses by default the :py:attr:`~ox_watt.files.conf.files_settings`. However
     you might want to integrate your own FileSettings instance by assigning :py:attr:`_settings`.
 
+    Deletion
+    --------
+
     At deletion, related files and previews are deleted based on ``.conf.files_settings`` (``CLEAR_FILES_ON_DELETE=True`` option).
+
+    However if you prefer to delay the deletion, you may use :py:meth:`FileQuerySet.clear_files`.
     """
 
     _settings = files_settings
     """ Specify settings to use for files. """
 
-    # When folder is null, it is at root
     # folder = models.ForeignKey(Folder, models.CASCADE, related_name="files", verbose_name=_("Folder"))
 
     name = models.CharField(_("Name"), max_length=128, validators=[validate_name])
@@ -117,6 +123,7 @@ class BaseFile(Described, Timestamped, UUID):
     metadata = models.JSONField(_("Metadata"), default=dict, blank=True)
 
     objects = FileQuerySet.as_manager()
+    _node_config = TreeLeafConfig(parent_field="folder")
 
     class Meta:
         abstract = True
@@ -156,34 +163,6 @@ class BaseFile(Described, Timestamped, UUID):
 
     def abs_path(self):
         return self.folder.abs_path() / self.name
-
-    def on_save(self, fields=None):
-        """Ensure mime type and file validation."""
-        super().on_save(fields)
-        self.validate_node()
-
-    def validate_node(self):
-        """
-        Ensure file name is unique within folder.
-
-        :yield ValidationError: if file name is already present in folder (file or folder).
-        """
-        if Folder := self.folder_model():
-            # TODO: handle file move
-            kw = self._get_validation_lookup()
-
-            query = type(self).objects.filter(folder_id=self.folder_id, **kw)
-            if self.pk:
-                query = query.exclude(pk=self.pk)
-
-            if query.exists():
-                raise ValidationError({"name": "Another file exists for this path."})
-
-            if Folder.objects.filter(parent_id=self.folder_id, **kw):
-                raise ValidationError({"name": "A folder exists for this path."})
-
-    def _get_validation_lookup(self):
-        return {"name": self.name}
 
     def read_mime_type(self, save: bool = True) -> str:
         """Read mime-type from file and update corresponding field.

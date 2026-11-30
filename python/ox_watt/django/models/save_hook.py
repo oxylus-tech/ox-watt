@@ -63,7 +63,7 @@ class SaveHook(models.Model):
 
     async def on_asave(self, fields: list[str] | None = None):
         """Hook called when model is saved (async)."""
-        sync_to_async(self.on_save)(fields)
+        await sync_to_async(self.on_save)(fields)
 
     def save(self, *args, **kwargs):
         if self.on_save is not SaveHook.on_save:
