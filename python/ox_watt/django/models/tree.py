@@ -5,11 +5,12 @@ from typing import Type
 
 from django.core.exceptions import ValidationError
 from django.db import models, transaction
-from django.db.models import Max, Value, Q, OuterRef, Subquery, F
+from django.db.models import Value, Q, OuterRef, Subquery, F
 from django.db.models.functions import Concat, Substr
 from django.utils.translation import gettext_lazy as _
 
 from .save_hook import SaveHook, SaveHookQuerySet
+from .counter import ModelIdCounter
 
 
 __all__ = ("TreeNodeConfig", "TreeLeafConfig", "TreeNodeQuerySet", "TreeNode", "TreeLeafQuerySet", "TreeLeaf")
@@ -142,6 +143,8 @@ class BaseTreeNode(SaveHook):
     Base node class, providing common interface and behaviors for TreeNode and TreeLeaf.
     """
 
+    tree_id = models.PositiveIntegerField(_("Tree id"), blank=True)
+    """ Tree id. """
     name = models.CharField(_("Name"), max_length=128, db_index=True)
     """ Tree node name. """
     path = models.CharField(_("Path"), max_length=4096, db_index=True)
@@ -296,7 +299,6 @@ class TreeNode(BaseTreeNode):
 
     """
 
-    tree_id = models.PositiveIntegerField(_("Tree id"), blank=True)
     level = models.PositiveIntegerField(_("Tree level"), default=0, blank=True)
     parent = models.ForeignKey("self", models.CASCADE, null=True, blank=True, related_name="children")
 
@@ -366,8 +368,7 @@ class TreeNode(BaseTreeNode):
             self.tree_id = self.parent.tree_id
             self.level = self.parent.level + 1
         elif self.tree_id is None or (old_state and old_state["parent_id"] is not None):
-            tree_id = type(self).objects.aggregate(Max("tree_id"))["tree_id__max"] or 0
-            self.tree_id = tree_id + 1
+            self.tree_id = ModelIdCounter.objects.acquire_id(type(self))
             self.level = 0
         else:
             self.level = 0
@@ -500,10 +501,11 @@ class TreeNode(BaseTreeNode):
 
         if parent_path is not None:
             query.update(
+                tree_id=self.tree_id,
                 path=Concat(
                     Value(parent_path + sep),
                     F(leaf_config.name_field),
-                )
+                ),
             )
             return
 
@@ -516,11 +518,12 @@ class TreeNode(BaseTreeNode):
         )
 
         query.update(
+            tree_id=self.tree_id,
             path=Concat(
                 parent_path_query,
                 Value(sep),
                 F(leaf_config.name_field),
-            )
+            ),
         )
 
     # ---- modifiers
@@ -579,7 +582,8 @@ class TreeNode(BaseTreeNode):
 
 
 class TreeLeafQuerySet(BaseTreeNodeQuerySet):
-    pass
+    def descendants_of(self, node: TreeNode, inclusive: bool = False) -> TreeLeafQuerySet:
+        return self.filter(tree_id=node.tree_id, parent__in=node.get_descendants(inclusive))
 
 
 class TreeLeaf(BaseTreeNode):
@@ -620,6 +624,13 @@ class TreeLeaf(BaseTreeNode):
             model = cls._meta.get_field(cls._node_config.parent_field).related_model
             setattr(cls, "_node_model", model)
         return cls._node_model
+
+    def on_save(self, fields=None):
+        parent = self.get_node_parent()
+        if not parent:
+            raise ValidationError(f"A {type(self)._meta.verbose_name} must have a parent.")
+        self.tree_id = parent.tree_id
+        super().on_save(fields)
 
     def validate_unique_node(self):
         super().validate_unique_node()
