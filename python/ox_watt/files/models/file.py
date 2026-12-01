@@ -1,12 +1,10 @@
 from __future__ import annotations
 
-from functools import cached_property
 from pathlib import Path
 
 from django.db import models, transaction
 from django.conf import settings
 from django.utils.translation import gettext_lazy as _
-from django.urls import reverse
 
 from ox_watt.django.models import Described, Timestamped, UUID
 from ox_watt.django.models.tree import TreeLeaf, TreeLeafConfig, TreeLeafQuerySet
@@ -134,20 +132,6 @@ class BaseFile(Described, Timestamped, UUID, TreeLeaf):
         verbose_name_plural = _("Files")
         # FIXME: add unique constraint
 
-    @cached_property
-    def file_url(self):
-        """Return file url."""
-        uuid = self.access and self.access.uuid or self.uuid
-        return reverse("serve-file", kwargs={"uuid": uuid})
-
-    @cached_property
-    def preview_url(self):
-        """Return file preview url."""
-        if not self.preview:
-            return None
-        uuid = self.access and self.access.uuid or self.uuid
-        return reverse("serve-file-preview", kwargs={"uuid": uuid})
-
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self._initial_path = self.file and self.file.path
@@ -170,8 +154,9 @@ class BaseFile(Described, Timestamped, UUID, TreeLeaf):
         :param save: save object instance
         :return the mime type
         """
-        self.file_size = Path(self.file.path).stat().st_size
-        self.mime_type = processors.registry.read_mime_type(self.file.path)
+        real_path = Path(self.file.path).resolve()
+        self.file_size = real_path.stat().st_size
+        self.mime_type = processors.registry.read_mime_type(real_path)
         save and self.save()
         return self.mime_type
 
@@ -208,9 +193,10 @@ class BaseFile(Described, Timestamped, UUID, TreeLeaf):
         with transaction.atomic():
             size = self._settings.THUMBNAIL_SIZE
             path = self._settings.preview_dir / f"{self.uuid}-{size}.jpg"
+            real_path = Path(self.file.path).resolve()
 
             path.parent.mkdir(parents=True, exist_ok=True)
-            created = processor.create_preview(Path(self.file.path), path, size, force=True)
+            created = processor.create_preview(Path(real_path), path, size, force=True)
 
             if created:
                 self.preview.name = str(path.relative_to(settings.MEDIA_ROOT))

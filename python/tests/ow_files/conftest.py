@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from ..django_project.testapp.models import Folder
+from ..django_project.testapp.models import Folder, File
 
 
 @pytest.fixture
@@ -41,20 +41,6 @@ def folder_subdir_path(folder_path) -> Path:
 
 
 @pytest.fixture
-def folder_file_path(folder_path) -> Path:
-    path = folder_path / "file_0.text"
-    path.write("File 0")
-    return path
-
-
-@pytest.fixture
-def folder_file_1_path(folder_path) -> Path:
-    path = folder_path / "file_1.text"
-    path.write("File 1")
-    return path
-
-
-@pytest.fixture
 def folder(folder_path):
     return Folder(name=folder_path.name)
 
@@ -67,3 +53,32 @@ def folder_2(folder, folder_2_path):
 @pytest.fixture
 def folder_subdir(folder_subdir_path, folder):
     return Folder(name="subdir", parent=folder)
+
+
+# ---- Files
+@pytest.fixture
+def file_path(folder_path) -> Path:
+    path = folder_path / "file_0.text"
+    path.write("File 0")
+    return path
+
+
+@pytest.fixture
+def file_1_path(folder_path) -> Path:
+    path = folder_path / "file_1.text"
+    path.write("File 1")
+    return path
+
+
+@pytest.fixture
+def logo_path(folder_path, tests_data_logo) -> Path:
+    path = folder_path / "logo.jpg"
+    path.symlink_to(tests_data_logo)
+    return path
+
+
+@pytest.fixture
+def logo_file(folder, logo_path, media_root):
+    file = File(name=logo_path.name, folder=folder)
+    file.file.name = str(logo_path.relative_to(media_root))
+    return file

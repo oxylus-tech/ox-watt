@@ -20,3 +20,15 @@ def static_root(tmp_path, settings) -> Path:
 def media_root(static_root) -> Path:
     """Django MEDIA_ROOT in temp directory."""
     return static_root / "media"
+
+
+@pytest.fixture
+def tests_data_path() -> Path:
+    """Tests data directory."""
+    return Path(__file__).parent / "data"
+
+
+@pytest.fixture
+def tests_data_logo(tests_data_path) -> Path:
+    """Tests data logo."""
+    return tests_data_path / "oxylus-tech.jpg"
