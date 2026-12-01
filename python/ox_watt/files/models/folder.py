@@ -1,15 +1,20 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
 import os
+from functools import cached_property
 from pathlib import Path
+import stat
 import shutil
 
-from django.db import models
+from django.db import models, transaction
 from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
 
 from ox_watt.django.models import Described, Timestamped
 from ox_watt.django.models.tree import TreeNode, TreeNodeQuerySet, TreeNodeConfig
+
+from ..utils import validate_filesystem_operation
 
 
 __all__ = (
@@ -31,6 +36,12 @@ class FolderQuerySet(TreeNodeQuerySet):
     pass
 
 
+@dataclass
+class FolderConfig(TreeNodeConfig):
+    recursive_delete: bool = True
+    """ Allow recursive file deletion. """
+
+
 class BaseFolder(Described, Timestamped, TreeNode):
     """
     Represent a folder in which files are stored.
@@ -45,12 +56,17 @@ class BaseFolder(Described, Timestamped, TreeNode):
 
         When thoses values raise a ValidationError, user should assume that new values of the model are invalid.
 
+    .. note::
+
+        The filesystem will be affected by saving the model operation (through underlying tree node synchronization). For example when calling ``move_to``
+        or ``rename``.
+
     """
 
     name = models.CharField(_("Name"), max_length=64, validators=[validate_name])
 
     objects = FolderQuerySet.as_manager()
-    _node_config = TreeNodeConfig(leaves_field="files")
+    _node_config = FolderConfig(leaves_field="files")
 
     class Meta:
         abstract = True
@@ -58,65 +74,14 @@ class BaseFolder(Described, Timestamped, TreeNode):
         verbose_name_plural = _("Folders")
         constraints = [models.UniqueConstraint("parent", "name", name="unique_folder_name")]
 
-    @classmethod
-    def file_model(cls):
-        """Return the file model related to this folder (assuming the reverse name is ``files``)."""
-        return cls.get_field("files").related_model
+    @cached_property
+    def _settings(self):
+        return self.leaf_model()._settings
 
     def abs_path(self) -> Path:
         """File system path of the folder."""
-        return self.file_model()._settings.resolve(self.path)
-
-    def rename(self, name: str, save: bool = True):
-        """
-        Rename folder.
-
-        .. important::
-
-            This method affects the filesystem. Whenever you call it with ``save=False``
-            You MUST ensure that errors are correctly handled, especially when the
-            filesystem has been updated but the folder not saved.
-
-        """
-        if name != self.name:
-            self.name = name
-            if save:
-                self.save()
-
-    def move_to(self, parent: BaseFolder | None = None, name: str | None = None, save: bool = True):
-        """Move folder into provided parent folder or root.
-
-        :param parent: parent folder
-        :param name: if provided rename folder
-        :param save: save node
-
-        .. important::
-
-            This method affects the filesystem. Whenever you call it with ``save=False``
-            You MUST ensure that errors are correctly handled, especially when the
-            filesystem has been updated but the folder not saved.
-
-        """
-        if (name and name != self.name) or parent.id != self.parent_id:
-            if name:
-                self.name = name
-            super().move_to(parent, save)
-
-    def validate_node(self):
-        """
-        Validate node for name collision (folder & file).
-
-        .. note::
-
-            This method is called by ``TreeNode.on_save`` allowing validation whenever
-            a model is saved.
-
-        :yield ValidationError: a file or folder already exists with this name in parent.
-        """
-        super().validate_node()
-
-        if self.file_model().objects.filter(folder=self.parent, name=self.name):
-            raise ValidationError({"name": f"A file `{self.name}` already exists in {self.parent.name}."})
+        path = self.path or self.get_node_path()
+        return self.leaf_model()._settings.resolve(path)
 
     def sync_node(self, source_path: str | None = None, target_path: str | None = None):
         """
@@ -129,21 +94,55 @@ class BaseFolder(Described, Timestamped, TreeNode):
         :yield ValueError: if new path collides with an existing file or directory on \
                            the filesystem.
         """
-        source_p = source_path and self.file_model()._settings.resolve(source_path)
-        target_p = self.file_model()._settings.resolve(target_path)
+        source_p = source_path and self._settings.resolve(source_path) or None
+        target_p = self._settings.resolve(target_path)
 
-        if target_p.exists():
-            raise ValueError(f"A file or directory already exists at `{target_p}`.")
+        self.validate_filesystem_operation(target_p, source_p)
 
         super().sync_node(source_path, target_path)
 
-        if source_p and source_p.exists():
-            shutil.move(source_p, target_p)
-        else:
-            target_p.mkdir(parents=True, exist_ok=True)
+        def sync_filesystem() -> None:
+            if source_p and source_p.exists():
+                shutil.move(source_p, target_p)
+            else:
+                target_p.mkdir(parents=True, exist_ok=True)
+
+        transaction.on_commit(sync_filesystem)
 
     def delete(self):
-        path = self.file_model()._settings.resolve(self.path)
-        if path.exists():
-            path.rmdir()
+        self._remove_from_fs()
         super().delete()
+
+    def _remove_from_fs(self):
+        """Remove folder from filesystem."""
+        path = self.abs_path()
+        if not path.exists():
+            return
+
+        if self._node_config.recursive_delete:
+            shutil.rmtree(path, onexc=self._remove_readonly)
+        else:
+            path.rmdir()
+
+    @staticmethod
+    def _remove_readonly(func, path, _):
+        os.chmod(path, stat.S_IWRITE)
+        func(path)
+
+    def validate_filesystem_operation(
+        self,
+        target_path: Path,
+        source_path: Path | None = None,
+    ) -> None:
+        """
+        Validate the filesystem operation for this folder.
+
+        :param target_path: Destination path. Defaults to the folder path.
+        :param source_path: Existing source path when moving.
+        """
+        validate_filesystem_operation(
+            is_dir=True,
+            target_path=target_path,
+            source_path=source_path,
+            space_threshold=self._settings.FILE_SYSTEM_SPACE_THRESOLD,
+        )

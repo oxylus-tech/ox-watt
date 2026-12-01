@@ -8,7 +8,7 @@ def static_root(tmp_path, settings) -> Path:
     static_dir = tmp_path / "static"
     static_dir.mkdir()
 
-    media_dir = static_root / "media"
+    media_dir = static_dir / "media"
     media_dir.mkdir()
 
     settings.STATIC_ROOT = static_dir

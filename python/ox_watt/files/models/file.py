@@ -11,7 +11,7 @@ from django.utils.translation import gettext_lazy as _
 from django.urls import reverse
 
 from ox_watt.django.models import Described, Timestamped, UUID
-from ox_watt.django.models.tree import TreeLeaf, TreeLeafConfig
+from ox_watt.django.models.tree import TreeLeaf, TreeLeafConfig, TreeLeafQuerySet
 
 from ..conf import files_settings
 from .. import processors
@@ -21,7 +21,7 @@ from .folder import BaseFolder, validate_name
 __all__ = ("FileQuerySet", "BaseFile", "file_upload_to")
 
 
-class FileQuerySet(models.QuerySet):
+class FileQuerySet(TreeLeafQuerySet):
     def delete(self, clear_files: bool | None = None):
         if clear_files is None:
             clear_files = self.model._settings.CLEAR_FILES_ON_DELETE

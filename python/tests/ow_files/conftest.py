@@ -7,14 +7,28 @@ from ..django_project.testapp.models import Folder
 
 @pytest.fixture
 def files_root(media_root):
-    path = media_root / "files"
-    path.mkdir()
+    path = media_root / "ow_files"
+    path.mkdir(parents=True)
+    return path
+
+
+@pytest.fixture
+def files_uploads(files_root):
+    path = files_root / "uploads"
+    path.mkdir(parents=True)
     return path
 
 
 @pytest.fixture
 def folder_path(files_root) -> Path:
     path = files_root / "folder"
+    path.mkdir()
+    return path
+
+
+@pytest.fixture
+def folder_2_path(files_root) -> Path:
+    path = files_root / "folder-2"
     path.mkdir()
     return path
 
@@ -46,5 +60,10 @@ def folder(folder_path):
 
 
 @pytest.fixture
-def folder_subdir(folder_subdir_path):
-    return Folder(name=folder_subdir_path.name)
+def folder_2(folder, folder_2_path):
+    return Folder(name=folder_2_path.name)
+
+
+@pytest.fixture
+def folder_subdir(folder_subdir_path, folder):
+    return Folder(name="subdir", parent=folder)

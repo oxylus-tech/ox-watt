@@ -21,6 +21,7 @@ from .common import (
     Versioned,
     PackageInfo,
 )
+from .counter import ModelIdCounter, ModelIdCounterQuerySet
 from .cls import ClassField, ClassPath
 from .save_hook import SaveHook, SaveHookQuerySet
 from .tree import TreeNodeQuerySet, TreeNode
@@ -68,6 +69,9 @@ __all__ = (
     "Timestamped",
     "Versioned",
     "PackageInfo",
+    # counter
+    "ModelIdCounter",
+    "ModelIdCounterQuerySet",
     # fields
     "ClassField",
     "ClassPath",

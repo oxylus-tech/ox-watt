@@ -21,6 +21,13 @@ class FileSettings(conf.Settings):
 
     FILE_SIZE_LIMIT = 15 * 1024 * 1024
     """ Set maximum file size. """
+    FILE_SYSTEM_SPACE_THRESOLD = 10 * 1024 * 1024
+    """
+    Additional free space to preserve on the filesystem.
+
+    This value is used to determine whether a file or folder can be uploaded
+    or moved on a target filesystem.
+    """
 
     MAGIC_BUFFER: int = 2048
     """ Buffer size used by Python-Magic to read mime types. """

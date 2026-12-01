@@ -1,6 +1,6 @@
 from __future__ import annotations
 from dataclasses import dataclass
-from typing import Type
+from typing import Any, Type
 
 
 from django.core.exceptions import ValidationError
@@ -10,7 +10,6 @@ from django.db.models.functions import Concat, Substr
 from django.utils.translation import gettext_lazy as _
 
 from .save_hook import SaveHook, SaveHookQuerySet
-from .counter import ModelIdCounter
 
 
 __all__ = ("TreeNodeConfig", "TreeLeafConfig", "TreeNodeQuerySet", "TreeNode", "TreeLeafQuerySet", "TreeLeaf")
@@ -143,7 +142,7 @@ class BaseTreeNode(SaveHook):
     Base node class, providing common interface and behaviors for TreeNode and TreeLeaf.
     """
 
-    tree_id = models.PositiveIntegerField(_("Tree id"), blank=True)
+    tree_id = models.PositiveIntegerField(_("Tree id"), blank=True, null=True)
     """ Tree id. """
     name = models.CharField(_("Name"), max_length=128, db_index=True)
     """ Tree node name. """
@@ -174,7 +173,7 @@ class BaseTreeNode(SaveHook):
         moved.
         """
         parent = self.get_node_parent()
-        prefix = parent and parent.path or ""
+        prefix = parent and parent.get_node_path() or ""
         name = self.get_node_name()
         sep = self._node_config.sep
         if prefix.endswith(sep):
@@ -188,9 +187,12 @@ class BaseTreeNode(SaveHook):
         super().on_save(fields)
         self.validate_node()
 
-        path = self.get_node_path()
-        if path != self.path:
-            self.sync_node(self.path, path)
+        # ensure we have updated the tree metadata
+        self.update_tree_metadata()
+
+        initial_path = getattr(self, "_node_old_path", None)
+        if not initial_path or initial_path != self.path:
+            self.sync_node(initial_path, self.path)
 
     def validate_node(self):
         """
@@ -224,6 +226,28 @@ class BaseTreeNode(SaveHook):
         """
         self.path = target_path
 
+    def get_tree_metadata(self) -> dict[str, Any]:
+        return {"tree_id": self.tree_id, "path": self.path}
+
+    def update_tree_metadata(self):
+        """
+        Update the node's tree metadata from its parent.
+
+        This method only modifies the current instance in memory.
+        It does not perform database queries or persist changes.
+        """
+        if not getattr(self, "_node_old_state", None):
+            self._node_old_state = self.get_tree_metadata()
+            self._node_old_path = self._node_old_state["path"]
+
+        parent = self.get_node_parent()
+
+        if parent:
+            self.tree_id = parent.tree_id
+            self.path = self.get_node_path()
+        else:
+            self.path = self.get_node_path()
+
     def move_to(self, parent: TreeNode | None, save: bool = True):
         """Insert node into the provided parent.
 
@@ -234,7 +258,17 @@ class BaseTreeNode(SaveHook):
         if save:
             self.save()
         else:
-            self.on_save()
+            self.update_tree_metadata()
+
+    def rename(self, name: str, save: bool = True):
+        """Rename tree node or leaf."""
+        if name != self.get_node_name():
+            setattr(self, self._node_config.name_field, name)
+            self.update_tree_metadata()
+            if save:
+                self.save()
+            else:
+                self.update_tree_metadata()
 
 
 class TreeNode(BaseTreeNode):
@@ -291,11 +325,35 @@ class TreeNode(BaseTreeNode):
     customize path building, or parent addressing.
 
     Leafs
-    ----
+    -----
 
     You can optionally add a leaf model. To do so, after creating a TreeLeaf subclass,
     you have to configure on this node, as presented on the :py:class:`TreeLeaf`
     documentation.
+
+    Tree id
+    -------
+
+    You can assign an arbitrary tree_id allowing to discriminate multiple trees with
+    the same path. Though we don't provide a default value, you may assign one which
+    will be propagated to descendants.
+
+    If you want to acquire new tree id, you can use :py:class:`~.counter.ModelIdCounter`
+    which ensure concurrency safe acquisition:
+
+    .. code-block:: python
+
+        from ox_watt.django.models import ModelIdCounter
+
+        # lets say you have a MyTreeNode
+        node.tree_id = ModelIdCounter.objects.acquire(MyTreeNode)
+
+
+    .. note::
+
+        We don't handle tree_id except propagation to children. This means that
+        whenever you move it to root or manipulate it, it is up to you to
+        reassign it (because we don't).
 
     """
 
@@ -364,18 +422,11 @@ class TreeNode(BaseTreeNode):
             if self.parent_id and descendants.filter(pk=self.parent_id).exists():
                 raise ValidationError(_("A node cannot be moved inside one of its descendants."))
 
-        if self.parent_id:
-            self.tree_id = self.parent.tree_id
-            self.level = self.parent.level + 1
-        elif self.tree_id is None or (old_state and old_state["parent_id"] is not None):
-            self.tree_id = ModelIdCounter.objects.acquire_id(type(self))
-            self.level = 0
-        else:
-            self.level = 0
+            # this is assured by BaseTreeNode.update_tree_metadata to not
+            # be modified if already present and assigned.
+            self._node_old_state = old_state
 
-        self._tree_old_state = old_state
-        self._tree_descendants = descendants
-
+        self._node_descendants = descendants
         super().on_save(fields)
 
     def validate_node(self):
@@ -386,8 +437,10 @@ class TreeNode(BaseTreeNode):
         cls = type(self)
 
         # check for circular dependency graph
-        if self.parent and self.get_descendants().filter(parent=self.parent).exists():
-            raise ValidationError(f"The parent {cls._meta.verbose_name} is nested under this one.")
+        if self.pk and self.parent and self.parent.pk:
+            circular_qs = self.get_descendants().filter(parent=self.parent)
+            if circular_qs.exists():
+                raise ValidationError(f"The parent {cls._meta.verbose_name} is nested under this one.")
 
         super().validate_node()
 
@@ -415,10 +468,10 @@ class TreeNode(BaseTreeNode):
         """
         self.path = target_path
 
-        old_state = getattr(self, "_tree_old_state", None)
-        descendants = getattr(self, "_tree_descendants", None)
+        old_state = getattr(self, "_node_old_state", None)
+        descendants = getattr(self, "_node_descendants", None)
 
-        if not old_state:
+        if not old_state or not self.pk:
             return
 
         config = self._node_config
@@ -526,18 +579,19 @@ class TreeNode(BaseTreeNode):
             ),
         )
 
+    def get_tree_metadata(self) -> dict[str, Any]:
+        return {
+            **super().get_tree_metadata(),
+            "level": self.level,
+        }
+
+    def update_tree_metadata(self):
+        super().update_tree_metadata()
+
+        parent = self.get_node_parent()
+        self.level = parent.level + 1 if parent else 0
+
     # ---- modifiers
-    def move_to(self, parent: TreeNode | None, save: bool = True):
-        """
-        Insert node into the provided parent.
-
-        :param parent: parent node (or ``None`` for root node)
-        :param save: save instance if True
-        """
-        self.parent = parent
-        if save:
-            self.save()
-
     def insert(self, child: TreeNode, save: bool = True):
         """
         Insert child into self.
