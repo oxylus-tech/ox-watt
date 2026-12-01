@@ -300,6 +300,21 @@ class BaseTreeNode(SaveHook):
             prefix = prefix[: -len(sep)]
         return f"{prefix}{sep}{name}"
 
+    def save(self, *args, **kwargs):
+        """Save the node and its synchronized descendants atomically."""
+
+        if kwargs.get("update_fields") is not None:
+            kwargs["update_fields"] = list(
+                set(kwargs["update_fields"])
+                | {
+                    "path",
+                    "tree_id",
+                }
+            )
+
+        with transaction.atomic(using=kwargs.get("using")):
+            return super().save(*args, **kwargs)
+
     def on_save(self, fields=None):
         """
         Ensure node validation and synchronization.
@@ -376,7 +391,7 @@ class BaseTreeNode(SaveHook):
         """
         setattr(self, self._node_config.parent_field, parent)
         if save:
-            self.save()
+            self.save(update_fields=self.pk and [self._node_config.parent_field])
         else:
             self.update_tree_metadata()
 
@@ -386,7 +401,7 @@ class BaseTreeNode(SaveHook):
             setattr(self, self._node_config.name_field, name)
             self.update_tree_metadata()
             if save:
-                self.save()
+                self.save(update_fields=self.pk and [self._node_config.name_field])
             else:
                 self.update_tree_metadata()
 
@@ -453,15 +468,9 @@ class TreeNode(BaseTreeNode):
     def save(self, *args, **kwargs):
         """Save the node and its synchronized descendants atomically."""
 
-        if kwargs.get("update_fields") is not None:
-            kwargs["update_fields"] = list(
-                set(kwargs["update_fields"])
-                | {
-                    "path",
-                    "tree_id",
-                    "level",
-                }
-            )
+        if update_fields := kwargs.get("update_fields"):
+            if "level" not in update_fields:
+                kwargs["update_fields"] = list(update_fields) + ["level"]
 
         with transaction.atomic(using=kwargs.get("using")):
             return super().save(*args, **kwargs)

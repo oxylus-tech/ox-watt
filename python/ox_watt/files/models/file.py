@@ -156,11 +156,10 @@ class BaseFile(Described, Timestamped, UUID, TreeLeaf):
         super().save(*args, **kwargs)
 
         if self.file:
+            # Force renaming based on the upload name.
             name = Path(self.file.name).name
-
             if self.name != name:
-                self.name = name
-                type(self).objects.filter(pk=self.pk).update(name=name)
+                self.rename(name)
 
     def abs_path(self):
         return self.folder.abs_path() / self.name
