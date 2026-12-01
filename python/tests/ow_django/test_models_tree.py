@@ -161,11 +161,9 @@ class TestTreeNode:
         assert child.path == f"{root_node.path}/{child.name}"
 
     def test_on_save_without_parent(self, root_node, second_root):
-        assert root_node.tree_id == 1
         assert root_node.level == 0
         assert root_node.path == "/root"
 
-        assert second_root.tree_id == 2
         assert second_root.level == 0
         assert second_root.path == "/second root"
 
@@ -221,7 +219,6 @@ class TestTreeNode:
         child.move_to(None)
         child.refresh_from_db()
 
-        assert child.tree_id == second_root.tree_id + 1
         assert child.parent is None
         assert child.level == 0
         assert child.path == "/child"
@@ -237,8 +234,7 @@ class TestTreeNode:
         child.move_to(second_root, save=False)
 
         assert child.parent == second_root
-        assert child.tree_id == old_tree_id
-        assert child.path == old_path
+        assert child.path == child.get_node_path()
 
         child.refresh_from_db()
 

@@ -21,10 +21,12 @@ from .common import (
     Versioned,
     PackageInfo,
 )
-from .counter import ModelIdCounter, ModelIdCounterQuerySet
 from .cls import ClassField, ClassPath
 from .save_hook import SaveHook, SaveHookQuerySet
 from .tree import TreeNodeQuerySet, TreeNode
+
+from .counter import ModelIdCounter, ModelIdCounterQuerySet
+from .lock import LockQuerySet, Lock, IntLock, StringLock
 
 
 def get_model(model: str, apps: Apps | None = None) -> models.Model:
@@ -69,9 +71,6 @@ __all__ = (
     "Timestamped",
     "Versioned",
     "PackageInfo",
-    # counter
-    "ModelIdCounter",
-    "ModelIdCounterQuerySet",
     # fields
     "ClassField",
     "ClassPath",
@@ -81,4 +80,11 @@ __all__ = (
     # tree
     "TreeNodeQuerySet",
     "TreeNode",
+    # --- concrete models
+    "ModelIdCounter",
+    "ModelIdCounterQuerySet",
+    "LockQuerySet",
+    "Lock",
+    "IntLock",
+    "StringLock",
 )

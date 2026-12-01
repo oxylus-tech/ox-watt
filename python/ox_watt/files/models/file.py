@@ -2,20 +2,19 @@ from __future__ import annotations
 
 from functools import cached_property
 from pathlib import Path
-from typing import Type
 
 from django.db import models, transaction
 from django.conf import settings
-from django.core.exceptions import FieldDoesNotExist
 from django.utils.translation import gettext_lazy as _
 from django.urls import reverse
 
 from ox_watt.django.models import Described, Timestamped, UUID
 from ox_watt.django.models.tree import TreeLeaf, TreeLeafConfig, TreeLeafQuerySet
 
-from ..conf import files_settings
 from .. import processors
-from .folder import BaseFolder, validate_name
+from ..conf import files_settings
+from ..utils import validate_filesystem_operation
+from .folder import validate_name
 
 
 __all__ = ("FileQuerySet", "BaseFile", "file_upload_to")
@@ -46,7 +45,7 @@ class FileQuerySet(TreeLeafQuerySet):
 
 def file_upload_to(instance, filename) -> str:
     """Return target upload file depending on whether the folder is synchronized or not."""
-    if instance.folder_model() and instance.folder:
+    if instance.node_model() and instance.folder:
         path = f"{instance.folder.path}/{filename}"
     else:
         path = f"/{filename}"
@@ -64,14 +63,14 @@ class BaseFile(Described, Timestamped, UUID, TreeLeaf):
     Folders
     -------
 
-    A file can MUST be nested under a :py:attr:`parent` folder. If ``None`` is provided, then it will be
+    A file can be nested under a :py:attr:`parent` folder. If ``None`` is provided, then it will be
     at the root of the filesystem.
 
     You must add the ``folder`` foreign key:
 
         - Reverse name as ``files``.
         - One Folder concrete subclass per File subclass.
-        - Required (so no ``null=True``)
+        - Required
 
     Settings
     --------
@@ -93,7 +92,11 @@ class BaseFile(Described, Timestamped, UUID, TreeLeaf):
     # folder = models.ForeignKey(Folder, models.CASCADE, related_name="files", verbose_name=_("Folder"))
 
     name = models.CharField(_("Name"), max_length=128, validators=[validate_name])
-    file = models.FileField(_("File"), upload_to=file_upload_to, null=True)
+    file = models.FileField(
+        _("File"),
+        upload_to=file_upload_to,
+        null=True,
+    )
     preview = models.FileField(_("Preview"), null=True, blank=True)
     mime_type = models.CharField(_("Mime Type"), max_length=127, blank=True)
     file_size = models.PositiveIntegerField(_("File Size"), blank=True, default=0)
@@ -149,17 +152,15 @@ class BaseFile(Described, Timestamped, UUID, TreeLeaf):
         super().__init__(*args, **kwargs)
         self._initial_path = self.file and self.file.path
 
-    @classmethod
-    def folder_model(cls) -> Type[BaseFolder]:
-        """
-        Return folder class used by this model.
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
 
-        It assumes that either it is a foreignkey to "folder" or not declared.
-        """
-        try:
-            return cls.get_field("folder").target.remote_field.model
-        except FieldDoesNotExist:
-            return None
+        if self.file:
+            name = Path(self.file.name).name
+
+            if self.name != name:
+                self.name = name
+                type(self).objects.filter(pk=self.pk).update(name=name)
 
     def abs_path(self):
         return self.folder.abs_path() / self.name
@@ -237,3 +238,21 @@ class BaseFile(Described, Timestamped, UUID, TreeLeaf):
             self.preview = None
             self.file = None
         return super().delete(*args, **kwargs)
+
+    def validate_filesystem_operation(
+        self,
+        target_path: Path,
+        source_path: Path | None = None,
+    ) -> None:
+        """
+        Validate the filesystem operation for this folder.
+
+        :param target_path: Destination path. Defaults to the folder path.
+        :param source_path: Existing source path when moving.
+        """
+        validate_filesystem_operation(
+            is_dir=False,
+            target_path=target_path,
+            source_path=source_path,
+            space_threshold=self._settings.FILE_SYSTEM_SPACE_THRESOLD,
+        )

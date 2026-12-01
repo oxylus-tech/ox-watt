@@ -1,3 +1,122 @@
+"""
+This module provide abstract models to work with trees. It is initially inspired
+by django-mptt with different improvements.
+
+Features
+--------
+
+- :py:class:`TreeNode`: a configurable tree node. You can have multiple trees
+  for each. Configuration is done using :py:class:`TreeNodeConfig`.
+- :py:class:`TreeLeaf`: optional leaf model that can be added to a node.
+- custom field for node's parent and name, path separator, unicity.
+- handle common operation on tree node and leafs.
+
+
+Example
+-------
+
+.. code-block:: python
+
+    class MyNode(TreeNode):
+        # leaves_field designate we have a related TreeLeaf model.
+        _node_config = TreeNodeConfig(leaves_field="leaves")
+
+    class MyLeaf(TreeLeaf):
+        parent = models.ForeignKey(MyNode, models.CASCADE, related_name="leaves")
+
+
+    # Create nodes...
+    root_node = MyNode.objects.create(name="root")
+    other_root_node = MyNode.objects.create(name="second-root")
+
+    child_1 = MyModel.objects.create(name="child-1", parent=root_node)
+    child_2 = MyModel.objects.create(name="child-2", parent=root_node)
+
+    # Operations
+    child_2.move_to(child_1)
+    root_node.insert(child_2)
+
+    # Get relatives...
+    child_1.get_siblings()      # sibling nodes
+    child_1.get_children()      # direct descendants
+    child_1.get_descendants()   # all descendants
+    child_1.get_descendants(inclusive=True)   # all descendants including self
+    child_2.get_ancestors()     # all ancestors
+    child_2.get_ancestors(inclusive=True)     # all ancestors including self
+
+You can use :py:attr:`BaseTreeNode.tree_id` to assign nodes and leaves to particular
+tree. This allows for example to have multiple node with the same path:
+
+.. code-block:: python
+
+    # We use this class to avoid race condition on id acquisition.
+    # But you're not constraint to use it.
+    from ox_watt.django.models import ModelIdCounter
+
+    tree_id_1 = ModelIdCounter.objects.acquire(MyNode)
+    tree_id_2 = ModelIdCounter.objects.acquire(MyNode)
+
+    root_1 = MyNode.objects.create(name="root", tree_id=tree_id_1)
+    root_2 = MyNode.objects.create(name="root", tree_id=tree_id_2)
+
+.. note::
+
+    Tree id is propagated to children, and taken from the parent on insert/move.
+    However this is still up to you to manage tree_id acquisition and cross-trees
+    operations.
+
+Custom related fields:
+
+.. code-block:: python
+
+    class MyFolder(TreeNode):
+        folder = models.ForeignKey(MyFolder, models.CASCADE, related_name="files")
+
+        _node_config = TreeNodeConfig(leaves_field="files")
+
+        # Clear up parent model field
+        # You can do the same for name if you want to change it
+        parent = None
+
+
+    class MyFile(TreeLeaf):
+        folder = models.ForeignKey(MyFolder, models.CASCADE, related_name="files")
+
+        _node_config = TreeLeafConfig(parent_field="folder")
+        parent = None
+
+
+Configuration
+-------------
+
+You can configure the data model and some behaviors using :py:class:`TreeNodeConfig`
+and :py:class:`TreeLeafConfig` on the concrete models.
+
+
+Concurrency
+-----------
+
+Since it can be really complex to handle concurrency with trees, you can use
+a global lock as the following:
+
+.. code-block:: python
+
+    from django.db import transaction
+    from ox_watt.django.models import IntLock
+
+    # ...
+    # my_node = ...
+
+    with transaction.atomic():
+        IntLock.objects.acquire(MyNode, my_node.tree_id)
+        # Perform tree operation
+
+        # If you're doing cross-trees operation, you'll have to lock
+        # the other tree's id.
+
+
+"""
+
 from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Type
@@ -74,6 +193,7 @@ class BaseTreeNodeQuerySet(SaveHookQuerySet):
         self = self.filter(
             **{
                 **lookups,
+                "tree_id": node.tree_id,
                 node_config.name_field: node.get_node_name(),
                 node_config.parent_id_field: node.get_node_parent_id(),
             }
@@ -288,34 +408,6 @@ class TreeNode(BaseTreeNode):
     To construct it, it looks up for the field declared by :py:attr:`_node_config`.
     The default field is ``name``, but is not provided by this model.
 
-    Operations
-    ----------
-
-    .. code-block:: python
-
-        # ...
-        from ox.utils.models import TreeNode
-
-        class MyNode(TreeNode):
-            name = models.CharField(max_length=64)
-
-        # Create a node
-        root_node = MyNode.objects.create(name="")
-        child_1 = MyModel.objects.create(name="child-1", parent=root_node)
-        child_2 = MyModel.objects.create(name="child-2", parent=root_node)
-
-        # Move a node
-        child_2.move_to(child_1)
-        root_node.insert(child_2)
-
-        # Get relatives as queryset
-        child_1.get_siblings()      # sibling nodes
-        child_1.get_children()      # direct descendants
-        child_1.get_descendants()   # all descendants
-        child_1.get_descendants(inclusive=True)   # all descendants including self
-        child_2.get_ancestors()     # all ancestors
-        child_2.get_ancestors(inclusive=True)     # all ancestors including self
-
     Configuration
     -------------
 
@@ -330,31 +422,6 @@ class TreeNode(BaseTreeNode):
     You can optionally add a leaf model. To do so, after creating a TreeLeaf subclass,
     you have to configure on this node, as presented on the :py:class:`TreeLeaf`
     documentation.
-
-    Tree id
-    -------
-
-    You can assign an arbitrary tree_id allowing to discriminate multiple trees with
-    the same path. Though we don't provide a default value, you may assign one which
-    will be propagated to descendants.
-
-    If you want to acquire new tree id, you can use :py:class:`~.counter.ModelIdCounter`
-    which ensure concurrency safe acquisition:
-
-    .. code-block:: python
-
-        from ox_watt.django.models import ModelIdCounter
-
-        # lets say you have a MyTreeNode
-        node.tree_id = ModelIdCounter.objects.acquire(MyTreeNode)
-
-
-    .. note::
-
-        We don't handle tree_id except propagation to children. This means that
-        whenever you move it to root or manipulate it, it is up to you to
-        reassign it (because we don't).
-
     """
 
     level = models.PositiveIntegerField(_("Tree level"), default=0, blank=True)
@@ -425,6 +492,7 @@ class TreeNode(BaseTreeNode):
             # this is assured by BaseTreeNode.update_tree_metadata to not
             # be modified if already present and assigned.
             self._node_old_state = old_state
+            self._node_old_path = old_state["path"]
 
         self._node_descendants = descendants
         super().on_save(fields)
@@ -483,7 +551,6 @@ class TreeNode(BaseTreeNode):
 
         if descendants is not None:
             descendant_ids = list(descendants.values_list("pk", flat=True))
-
             if descendant_ids:
                 descendants.update(
                     tree_id=self.tree_id,
@@ -653,17 +720,6 @@ class TreeLeaf(BaseTreeNode):
 
         class MyLeaf(TreeLeaf):
             parent = models.ForeignKey(MyNode, models.CASCADE, related_name="leaves")
-
-        # Or with custom field for parent or related_name
-
-        class Folder(TreeNode):
-            _node_config = TreeNodeConfig(leaves_field="files")
-
-        class File(TreeLeaf):
-            _node_config = TreeLeafConfig(parent_field="folder")
-
-            folder = models.ForeignKey(Folder, models.CASCADE, related_name="files")
-
     """
 
     objects = TreeLeafQuerySet.as_manager()
