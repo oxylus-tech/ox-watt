@@ -9,6 +9,6 @@ __all__ = ("AppConfig",)
 class AppConfig(apps.AppConfig):
     name = "ox_watt.content"
     label = "ow_content"
-    verbose_name = _("Content")
+    verbose_name = _("Ox Watt: Content")
 
     npm_package = "@ox-watt/content"
