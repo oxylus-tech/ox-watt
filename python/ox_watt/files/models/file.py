@@ -58,6 +58,8 @@ class BaseFile(Described, Timestamped, UUID, TreeLeaf):
     handles different tasks such as creating preview (thumbnails) or getting metadata. In order to do so, it uses
     :py:data:`~.processors.registry` that provides helpers to read mime types and register file processors.
 
+    Queryset: :py:class:`FileQuerySet`
+
     Folders
     -------
 
@@ -69,6 +71,21 @@ class BaseFile(Described, Timestamped, UUID, TreeLeaf):
         - Reverse name as ``files``.
         - One Folder concrete subclass per File subclass.
         - Required
+
+    File
+    ----
+
+    Files are stored using FileSystemStorage. On saving, it will check for
+    an existing file if no :py:attr:`file` is provided:
+
+    .. code-block::
+
+        file = File(name="my_file.txt")
+        file.save()
+
+    You may enforce file detection without saving:
+
+        file.initial_detect()
 
     Settings
     --------
@@ -136,6 +153,14 @@ class BaseFile(Described, Timestamped, UUID, TreeLeaf):
         super().__init__(*args, **kwargs)
         self._initial_path = self.file and self.file.path
 
+    def abspath(self) -> Path:
+        """Return absolute Path to the file."""
+        return self.folder.abspath() / self.name
+
+    def storage_path(self) -> str:
+        """Return storage path to the file (relative to MEDIA_ROOT)."""
+        return str(self.storage_path.relative_to(settings.MEDIA_ROOT))
+
     def save(self, *args, **kwargs):
         super().save(*args, **kwargs)
 
@@ -145,8 +170,19 @@ class BaseFile(Described, Timestamped, UUID, TreeLeaf):
             if self.name != name:
                 self.rename(name)
 
-    def abs_path(self):
-        return self.folder.abs_path() / self.name
+    def on_save(self, fields=None):
+        self.initial_detect()
+        super().on_save(fields)
+
+    def initial_detect(self):
+        """
+        Ensure to initialize the :py:attr:`file` if not provided but exists on filesystem.
+        """
+        if not self.file:
+            path = self.abspath()
+
+            if path.is_file():
+                self.file.name = self.storage_path()
 
     def read_mime_type(self, save: bool = True) -> str:
         """Read mime-type from file and update corresponding field.
@@ -192,7 +228,7 @@ class BaseFile(Described, Timestamped, UUID, TreeLeaf):
 
         with transaction.atomic():
             size = self._settings.THUMBNAIL_SIZE
-            path = self._settings.preview_dir / f"{self.uuid}-{size}.jpg"
+            path = self._settings.preview_dir / f"{self.uuid}-{size[0]}x{size[1]}.jpg"
             real_path = Path(self.file.path).resolve()
 
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -236,7 +272,6 @@ class BaseFile(Described, Timestamped, UUID, TreeLeaf):
         :param source_path: Existing source path when moving.
         """
         validate_filesystem_operation(
-            is_dir=False,
             target_path=target_path,
             source_path=source_path,
             space_threshold=self._settings.FILE_SYSTEM_SPACE_THRESOLD,

@@ -24,8 +24,23 @@ class TestFileModel:
         [created, path] = logo_file.create_preview()
 
         assert created
-        assert path.name == f"{logo_path.stem}-{size}.jpg"
+        assert path.name == f"{logo_file.uuid}-{size[0]}x{size[1]}.jpg"
 
         with Image.open(path) as im:
             w, h = im.size
-            assert w <= size[0] or h <= size[1]
+            assert w == size[0] or h == size[1]
+
+    @pytest.mark.django_db(transaction=True)
+    def test_delete_clear_files(self, logo_path, logo_file):
+        logo_file.folder.save()
+
+        [created, path] = logo_file.create_preview()
+
+        assert created
+        assert logo_file.abspath().exists()
+        assert path.exists()
+
+        logo_file.delete(clear_files=True)
+
+        assert not logo_file.abspath().exists()
+        assert not path.exists()

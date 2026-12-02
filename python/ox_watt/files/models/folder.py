@@ -49,6 +49,9 @@ class BaseFolder(Described, Timestamped, TreeNode):
     The folder assumes that a concrete model :py:class:`.file.BaseFile`
     relates to it with reverse name ``files``.
 
+    Queryset: :py:class:`FolderQuerySet`
+    Configuration: :py:class:`FolderConfig`
+
     .. important::
 
         Updating :py:attr:`parent`, :py:attr:`name` and :py:attr:`path` should not be done manually. Instead use
@@ -78,7 +81,7 @@ class BaseFolder(Described, Timestamped, TreeNode):
     def _settings(self):
         return self.leaf_model()._settings
 
-    def abs_path(self) -> Path:
+    def abspath(self) -> Path:
         """File system path of the folder."""
         path = self.path or self.get_node_path()
         return self.leaf_model()._settings.resolve(path)
@@ -115,7 +118,7 @@ class BaseFolder(Described, Timestamped, TreeNode):
 
     def _remove_from_fs(self):
         """Remove folder from filesystem."""
-        path = self.abs_path()
+        path = self.abspath()
         if not path.exists():
             return
 
@@ -141,8 +144,8 @@ class BaseFolder(Described, Timestamped, TreeNode):
         :param source_path: Existing source path when moving.
         """
         validate_filesystem_operation(
-            is_dir=True,
             target_path=target_path,
             source_path=source_path,
+            is_dir=True,
             space_threshold=self._settings.FILE_SYSTEM_SPACE_THRESOLD,
         )

@@ -7,6 +7,7 @@ It provides:
 
     - Files mime-type detection based on file content.
     - Reusable File and Folder abstract models and configuration.
+    - Preview generation and files processors.
 
 Required dependencies (with dependency group: ``django, files``):
 
@@ -17,8 +18,5 @@ Required dependencies (with dependency group: ``django, files``):
 """
 
 from ..utils.package import require_optional_deps
-from . import processors, models
 
 require_optional_deps("files", ["pymupdf", "PIL"])
-
-__all__ = ("processors", "models")

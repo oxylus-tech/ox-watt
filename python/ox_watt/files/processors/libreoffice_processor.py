@@ -11,6 +11,11 @@ class LibreOfficeProcessor(Processor):
     File processor using ``libreoffice`` to generate previews.
 
     It support open document and open office document formats.
+
+    .. note::
+
+        This requires to run libreoffice in an external process.
+
     """
 
     mime_types = {

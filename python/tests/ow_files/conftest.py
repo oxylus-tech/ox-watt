@@ -20,23 +20,21 @@ def files_uploads(files_root):
 
 
 @pytest.fixture
-def folder_path(files_root) -> Path:
-    path = files_root / "folder"
-    path.mkdir()
+def folder_path(files_uploads) -> Path:
+    path = files_uploads / "folder"
+    path.mkdir(parents=True)
     return path
 
 
 @pytest.fixture
-def folder_2_path(files_root) -> Path:
-    path = files_root / "folder-2"
-    path.mkdir()
+def folder_2_path(files_uploads) -> Path:
+    path = files_uploads / "folder-2"
     return path
 
 
 @pytest.fixture
 def folder_subdir_path(folder_path) -> Path:
     path = folder_path / "subdir"
-    path.mkdir()
     return path
 
 
@@ -71,8 +69,8 @@ def file_1_path(folder_path) -> Path:
 
 
 @pytest.fixture
-def logo_path(folder_path, tests_data_logo) -> Path:
-    path = folder_path / "logo.jpg"
+def logo_path(transactional_db, folder, tests_data_logo) -> Path:
+    path = folder.abspath() / "logo.jpg"
     path.symlink_to(tests_data_logo)
     return path
 
