@@ -123,7 +123,7 @@ export function resolveTreePath<
     get: (node: TNode, path: string) => TNode,
     sep: string = "."
 ): TNode | undefined {
-    const [name, ...stems] = path.split(".")
+    const [name, ...stems] = path.split(sep)
     if(!name)
         return undefined
 

@@ -3,6 +3,12 @@ import pytest
 
 
 @pytest.fixture
+def data_path() -> Path:
+    """Test data directory."""
+    return (Path(__file__).parent / "data").resolve()
+
+
+@pytest.fixture
 def static_root(tmp_path, settings) -> Path:
     """Django STATIC_ROOT in temp directory."""
     static_dir = tmp_path / "static"

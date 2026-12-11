@@ -11,6 +11,6 @@ It provides:
 
 """
 
-from ..utils import require_optional_deps
+from ..utils.package import require_optional_deps
 
 require_optional_deps("content", ["nh3"])

@@ -7,20 +7,25 @@ This is used for example to pass on menus and actions.
 We provide different functions as :py:func:`group_descriptor_from_model`.
 """
 
+from __future__ import annotations
+
 from collections.abc import Mapping, Sequence
 from enum import Enum
-from typing import Any, TypeVar
+from typing import Any, TypeVar, Generator
 
 from django.db import models
 from django.utils.translation import gettext
 from django.utils.encoding import force_str
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from ..utils.strings import humanize_name
+from ..utils.functional import resolve_path, get_member
+from .stores import StoreAsList
 
 
 __all__ = (
     "Descriptor",
+    "DescriptorItems",
     "GroupDescriptor",
     "descriptor_from_field",
     "group_descriptor_from_model",
@@ -42,6 +47,22 @@ class Descriptor(BaseModel):
     icon: str | None = None
 
 
+class DescriptorItems(StoreAsList):
+    key = "name"
+
+    def resolve(self, path: str):
+        """Resolve item using provided path."""
+        return resolve_path(self, path, get=self._resolve_get)
+
+    @staticmethod
+    def _resolve_get(item: Any, name: str):
+        if isinstance(item, DescriptorItems):
+            return item.get(name)
+        if isinstance(item, GroupDescriptor):
+            return item.items.get(name)
+        return get_member(item, name)
+
+
 class GroupDescriptor(Descriptor):
     """
     Represent a group of descriptors.
@@ -49,7 +70,20 @@ class GroupDescriptor(Descriptor):
     Maps to typescript `ox-watt/GroupDescriptor`.
     """
 
-    items: list[Descriptor]
+    items: DescriptorItems[Descriptor | GroupDescriptor] = Field(default_factory=list)
+
+    def resolve(self, path: str):
+        """Resolve item using the provided path."""
+        return self.items.resolve(path)
+
+    def descriptors(self, recursive: bool = False) -> Generator[Descriptor, None]:
+        """Yield nested descriptors."""
+        for item in self.items:
+            if isinstance(item, GroupDescriptor):
+                if recursive:
+                    yield from item.descriptors(recursive=True)
+            else:
+                yield item
 
 
 DescriptorT = TypeVar("DescriptorT", bound=BaseModel)

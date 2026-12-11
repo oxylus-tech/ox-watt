@@ -27,7 +27,7 @@ class TestDescriptorFromField:
         assert isinstance(desc, GroupDescriptor)
         assert desc.name == "status"
         assert desc.title == "Status"
-        assert desc.items == [
+        assert list(desc.items.values()) == [
             Descriptor(name="active", title="Active"),
             Descriptor(name="inactive", title="Inactive"),
         ]
@@ -40,7 +40,7 @@ class TestGroupDescriptorFromModel:
         assert isinstance(desc, GroupDescriptor)
         assert desc.name == "testapp.value"
         assert desc.title == "Value"
-        assert desc.items == [
+        assert list(desc.items.values()) == [
             Descriptor(name="name", title="Name", description="Name of the value."),
             Descriptor(name="value", title="Value"),
         ]
@@ -52,7 +52,7 @@ class TestGroupDescriptorFromEnum:
 
         assert desc.name == "SharedStatus"
         assert desc.title == "Shared Status"
-        assert desc.items == [
+        assert list(desc.items.values()) == [
             Descriptor(name="ENABLED", title="Enabled"),
             Descriptor(name="DISABLED", title="Disabled"),
         ]

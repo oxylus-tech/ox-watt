@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from bs4 import BeautifulSoup, Tag
 
@@ -15,6 +15,11 @@ class DynamicBlock:
     The default implementation takes a lookup tag and attribute in which
     the value is stored, and replace the matching elements with :py:attr:`repl`
     substitution string.
+
+    .. note::
+
+        The XML tree is modified in place.
+
     """
 
     name: str
@@ -26,9 +31,10 @@ class DynamicBlock:
     repl: str = ""
     """ Replacement string formatted with the result of :py:meth:`validate` """
 
-    @property
-    def tag(self):
-        return self.inline and "span" or "div"
+    tag: str | list[str] = field(default_factory=lambda: ["span", "div"])
+    """
+    The tag searched to detect this block in the source code.
+    """
 
     def run(self, renderer, soup):
         """Convert dynamic block into Django template code."""
@@ -73,13 +79,22 @@ class VariableBlock(DynamicBlock):
 
     repl: str = "{{{{ {variable} }}}}"
     name: str = "variable"
+    tag: str = "span"
 
     def validate(self, renderer, el):
         """Ensure provided attribute matches a renderer variable."""
-        variable = el.get("data-block-variable")
-        if variable and variable in renderer.variables:
-            # TODO: test if variables in renderer
-            return {**super().validate(renderer, el), "variable": variable}
+        path = el.get("data-block-variable")
+        if path and renderer.variables.resolve(path):
+            variable = path
+        else:
+            variable = None
+        return {**super().validate(renderer, el), "variable": variable}
+
+    def convert_node(self, node, values):
+        if not values.get("variable"):
+            node.replace_with(BeautifulSoup("", "html.parser"))
+        else:
+            super().convert_node(node, values)
 
 
 @dataclass
