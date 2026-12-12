@@ -53,6 +53,12 @@ export interface ReactiveRepository<
         apiOptions?: MaybeRefOrGetter<ApiOptions>,
         fetchOptions?: UseFetchOptions
     ): BaseUseApiResult<ApiResult<TModel> | null>;
+
+
+    set(model: TModel);
+    setMany(models: Iterable<TModel>);
+    delete(id: unknown): boolean;
+    clear(): void;
 }
 
 
@@ -151,12 +157,10 @@ export interface ReactiveDbRepository<
     >;
 }
 
-/**
- * Maps database repositories to their reactive wrappers.
- */
+
 export type ReactiveDbRepositories<
     TRepositories extends Repositories,
-    TDatabase extends Database<TRepositories> = Database<TRepositories>
+    TDatabase extends Database<any> = Database<any>
 > = {
     [K in keyof TRepositories]:
         TRepositories[K] extends Repository<

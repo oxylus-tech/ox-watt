@@ -23,6 +23,7 @@ function createField(): SerializerField {
 export class User extends Model {
     static override modelName = "User";
     static override idField = "uuid";
+    static override entity = "test.user";
 
     static override fields = {
         uuid: createField(),
@@ -32,6 +33,7 @@ export class User extends Model {
 
 export class Article extends Model {
     static override modelName = "Article";
+    static override entity = "test.article";
 
     static override fields = {
         id: createField(),
@@ -42,11 +44,11 @@ export class Article extends Model {
 
     static override relations = defineRelations({
         author: {
-            repository: "users",
+            repository: "test.user",
             source: "authorId",
         },
         reviewers: {
-            repository: "users",
+            repository: "test.user",
             source: "reviewerIds",
             many: true,
         },
@@ -72,7 +74,11 @@ export function useDb(repos?: Repositories) {
     const users = new Repository(User, repoConfigs.users, FakeApiClient);
     const articles = new Repository(Article, repoConfigs.articles, FakeApiClient);
     const db = new Database(
-        { ...repos, users, articles },
+        {
+            ...repos,
+            "test.user": users,
+            "test.article": articles
+        },
         dbConfig
     );
     return { db, users, articles, ...repos };
@@ -84,6 +90,14 @@ export function useArticle(data: Partial<Article> = {}): Article {
         title: "Test article",
         authorId: "user-1",
         reviewerIds: [],
+        ...data,
+    });
+}
+
+export function useUser(data: Partial<Article> = {}): Article {
+    return User.deserialize({
+        uuid: 'user-1',
+        name: "User 1",
         ...data,
     });
 }

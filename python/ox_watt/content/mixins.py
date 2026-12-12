@@ -4,7 +4,7 @@ from functools import cached_property
 import nh3
 
 from .conf import ow_content_settings
-from .renderer import Renderer
+from .renderers import Renderer
 
 
 __all__ = ("RichTextFieldMixin",)

@@ -10,7 +10,7 @@ from django.apps import apps
 from django.core.management import call_command
 from django.test import override_settings
 
-from ox_watt.django.management.commands.ow_i18n import (
+from ox_watt.frontend.management.commands.ow_i18n import (
     Command,
     escape,
     get_enum_name,

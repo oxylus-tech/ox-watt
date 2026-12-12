@@ -7,6 +7,7 @@ import type {
     ModelDeserializeOptions,
     ModelSerializeOptions,
     ModelStoreGetOptions,
+    ModelEntity,
     ModelClass
 } from './model';
 import type { RelationDefinitions } from './model.types'
@@ -106,6 +107,50 @@ export type RepositoryFrom<TDefinition extends RepositoryDefinition> =
             ? Repository<TModel>
             : never;
 
+/**
+ * Extract the entity identifier from a repository.
+ */
+export type RepositoryEntity<TRepository extends AnyRepository> = ModelEntity<RepositoryModel<TRepository>>
+
+/**
+ * Returns the repository key associated with an entity.
+ */
+export type RepositoryKeyByEntity<
+    TRepositories extends Repositories,
+    TEntity extends string
+> = {
+    [K in keyof TRepositories]:
+        RepositoryEntity<TRepositories[K]> extends TEntity
+            ? K
+            : never
+}[keyof TRepositories];
+
+/**
+ * Returns the repository associated with an entity.
+ */
+export type RepositoryByEntity<
+    TRepositories extends Repositories,
+    TEntity extends string
+> = TRepositories[RepositoryKeyByEntity<TRepositories, TEntity>];
+
+/**
+ * Returns all entity identifiers registered in a repository collection.
+ */
+export type RepositoryEntities<TRepositories extends Repositories> = {
+    [K in keyof TRepositories]: RepositoryEntity<TRepositories[K]>
+}[keyof TRepositories];
+
+/**
+ * Re-indexes repositories by their model entity.
+ *
+ * @template TRepositories Repository collection indexed by user-defined names.
+ */
+export type RepositoriesByEntity<
+    TRepositories extends Repositories
+> = {
+    [K in keyof TRepositories as RepositoryEntity<TRepositories[K]>]:
+        TRepositories[K]
+};
 
 /**
  * Merges repository configurations.

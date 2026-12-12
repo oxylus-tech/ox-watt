@@ -40,9 +40,9 @@ describe('Database', () => {
             const { db, users, articles } = useDb();
 
             // test type inference
-            const dbUsers: typeof users = db.get("users")
+            const dbUsers: typeof users = db.get("test.user")
             expect(dbUsers).toBe(users);
-            expect(db.get('articles')).toBe(articles);
+            expect(db.get('test.article')).toBe(articles);
         });
 
         it('throws when the repository does not exist', () => {

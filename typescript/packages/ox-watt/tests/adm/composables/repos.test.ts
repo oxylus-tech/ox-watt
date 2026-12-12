@@ -1,4 +1,4 @@
-import { nextTick, ref, computed } from 'vue';
+import { nextTick, ref, computed, unref } from 'vue';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { ApiOptions } from '@/adm';
@@ -16,6 +16,7 @@ import {
     Article,
     useDb as createTestDb,
     useArticle,
+    useUser,
     repoConfigs,
     dbConfig
 } from '../fixtures';
@@ -399,10 +400,10 @@ describe('useDbRepos', () => {
 
         const repositories = useDbRepos(db);
 
-        expect(repositories.users.fetchRelation).toBeInstanceOf(Function);
-        expect(repositories.users.fetchRelations).toBeInstanceOf(Function);
-        expect(repositories.articles.fetchRelation).toBeInstanceOf(Function);
-        expect(repositories.articles.fetchRelations).toBeInstanceOf(Function);
+        expect(repositories["test.user"].fetchRelation).toBeInstanceOf(Function);
+        expect(repositories["test.user"].fetchRelations).toBeInstanceOf(Function);
+        expect(repositories["test.article"].fetchRelation).toBeInstanceOf(Function);
+        expect(repositories["test.article"].fetchRelations).toBeInstanceOf(Function);
     });
 
     it('preserves the original repository instances', () => {
@@ -410,8 +411,8 @@ describe('useDbRepos', () => {
 
         const repositories = useDbRepos(db);
 
-        expect(repositories.users.repository).toBe(users);
-        expect(repositories.articles.repository).toBe(articles);
+        expect(repositories["test.user"].repository).toBe(users);
+        expect(repositories["test.article"].repository).toBe(articles);
     });
 });
 
@@ -510,6 +511,29 @@ describe('useDb', () => {
             undefined
         );
     });
+
+    it('resolves relations using model entity', async () => {
+        const result = withSetup(
+            () => useReactiveDb(definitions, {
+                config: repoConfigs,
+                api: apiConfig,
+                apiClass: FakeApiClient
+            }),
+            dbConfig
+        );
+
+        const {users, articles} = result.repositories;
+
+        const user = useUser()
+        const article = useArticle()
+
+        users.set(user)
+        articles.set(article)
+
+        const item = articles.getWith(article.id, ["author"])
+        const author = unref(item).relations.author
+        expect(unref(author)).toBe(user)
+    })
 
     it('accepts iterable model definitions', () => {
         const result = withSetup(

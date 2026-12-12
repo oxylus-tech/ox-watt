@@ -13,6 +13,7 @@ import type {
     RepositoryDefinitionsInput,
     RepositoryRelations,
     RepositoriesFrom,
+    RepositoriesByEntity,
     RepositoryModel
 } from '../repository';
 
@@ -27,6 +28,7 @@ import type {
 
 import { createRepos, createDb, type CreateReposOptions } from './create'
 import { useFetch, useApi } from './api'
+
 
 /**
  * Creates a reactive wrapper around an existing repository.
@@ -89,7 +91,13 @@ export function useRepo<
                 [() => toValue(ids)],
                 fetchOptions
             );
-        }
+        },
+
+        // other bindings
+        set(model: TModel) { repository.set(model) },
+        setMany(models: Iterable<TModel>) { repository.setMany(models) },
+        delete(id: unknown): boolean { return repository.delete(id) },
+        clear(): void { repository.clear() },
     };
 }
 
@@ -117,21 +125,45 @@ export interface UseDbOptions extends CreateReposOptions {
     db?: DatabaseConfig
 }
 
+
 /**
  * Creates a reactive database from model classes and/or repositories.
  *
- * @param input - Repository definitions or iterable model/repository entries.
- * @param config - Database configuration.
- * @returns Reactive database.
+ * @param definitions Repository definitions or iterable model/repository entries.
+ * @param options Database configuration.
+ * @returns Reactive database and repositories indexed by user-defined names.
  */
-export function useDb<TDefinitions extends RepositoryDefinitionsInput> (
+export function useDb<TDefinitions extends RepositoryDefinitionsInput>(
     definitions: TDefinitions,
     options: UseDbOptions = {}
 ) {
     type TRepositories = RepositoriesFrom<TDefinitions>;
-    const rawRepositories = createRepos(definitions, options)
-    const database: Database<TRepositories> = createDb(rawRepositories, options.db);
-    const repositories = useDbRepos(database)
+    type TEntityRepositories = RepositoriesByEntity<TRepositories>;
+
+    const rawRepositories = createRepos(definitions, options);
+
+    const entityRepositories = indexRepositoriesByEntity(rawRepositories);
+
+    const database: Database<TEntityRepositories> = createDb(
+        entityRepositories,
+        options.db
+    );
+
+    const entityReactiveRepositories = useDbRepos(database);
+
+    const repositories = {} as ReactiveDbRepositories<
+        TRepositories,
+        typeof database
+    >;
+
+    for (const [name, repository] of Object.entries(rawRepositories)) {
+        const entity = repository.model.entity;
+
+        (repositories as Record<string, unknown>)[name] =
+            entityReactiveRepositories[
+                entity as keyof TEntityRepositories
+            ];
+    }
 
     return {
         db: database,
@@ -147,7 +179,11 @@ export function useDb<TDefinitions extends RepositoryDefinitionsInput> (
             relation: TRelation,
             options?: TOptions
         ) {
-            return repositories[repository].fetchRelation(item, relation, options);
+            return repositories[repository].fetchRelation(
+                item,
+                relation,
+                options
+            );
         },
 
         fetchRelations<
@@ -160,7 +196,11 @@ export function useDb<TDefinitions extends RepositoryDefinitionsInput> (
             relations?: TRelation[],
             options?: TOptions
         ) {
-            return repositories[repository].fetchRelations(items, relations, options);
+            return repositories[repository].fetchRelations(
+                items,
+                relations,
+                options
+            );
         }
     };
 }
@@ -272,4 +312,30 @@ export function useDbRepo<
             return database.fetchRelations(items, definitions, relations, options);
         }
     });
+}
+
+
+/**
+ * Re-indexes repositories by their model entity.
+ *
+ * @param repositories Repositories indexed by user-defined names.
+ * @returns Repositories indexed by model entities.
+ */
+function indexRepositoriesByEntity<
+    TRepositories extends Repositories
+>(
+    repositories: TRepositories
+): RepositoriesByEntity<TRepositories> {
+    const result = {} as RepositoriesByEntity<TRepositories>;
+
+    for (const repository of Object.values(repositories)) {
+        const entity = repository.model.entity;
+
+        if (entity in result)
+            throw new Error(`Duplicate repository entity "${entity}".`);
+
+        (result as Record<string, AnyRepository>)[entity] = repository;
+    }
+
+    return result;
 }

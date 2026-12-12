@@ -5,9 +5,10 @@ Typescript package: ``@ox-watt/content``
 
 It provides:
 
-- Rich text fields and rendering: this includes dynamic blocks (variables, etc.) inclusion.
-- Various models and views for messages.
-
+- Rich text edition and validation support (fields, serializers);
+- Dynamic blocks rendering inside user's edited content;
+- Focus on sanitization;
+- Messages: various models and views for messages.
 
 """
 

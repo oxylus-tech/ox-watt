@@ -1,7 +1,7 @@
 import pytest
 
 from tests.django_project.testapp.models import Value
-from ox_watt.django import models
+from ox_watt.django.models import save_hook as models
 
 
 class SaveHookQuerySet(models.SaveHookQuerySet):

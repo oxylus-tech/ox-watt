@@ -45,9 +45,16 @@ export interface ModelClass<TModel extends Model = Model> extends SpecClass<Mode
     getRelation(name: string): RelationDefinitions[string] | undefined;
 }
 
+/** Model of a model class. **/
 export type ModelOf<TModelClass extends ModelClass> = InstanceType<TModelClass>;
+
+/** Model store for the provided model class. **/
 export type ModelStoreOf<TModelClass extends ModelClass> = ModelStore<ModelOf<TModelClass>>;
+/** ShallowRef using a model class. **/
 export type ModelRefOf<TModelClass extends ModelClass> = ShallowRef<ModelOf<TModelClass>>;
+/** The entity of a model class. **/
+export type ModelEntity<TModelClass extends ModelClass> = TModelClass["entity"];
+
 
 /**
  * Serialization options for a model instance.
@@ -100,13 +107,23 @@ export class Model extends Spec {
      * The name used to register this model class.
      * It should match to corresponding backend's model if any.
      */
-    static modelName = 'model';
+    static readonly modelName: string;
+
+    /**
+     * Model unique entity identifier.
+     *
+     * It shall be understandable by the backend as eg. Django's models
+     * `lower_label`.
+     *
+     * It is also used to target models using relations.
+     */
+    static readonly entity: string
 
     /** Application name owning the model class. */
-    static app?: string;
+    static readonly app?: string;
 
     /** Attribute name used as model id. */
-    static idField = 'id';
+    static readonly idField = 'id';
 
     /**
      * Creates an instance by assigning its supplied data without validation.
@@ -120,15 +137,6 @@ export class Model extends Spec {
     /** Return the instance's id as configured by the model (`idField`) */
     get $id(): ModelId {
         return this[(this.constructor as typeof Model).idField]
-    }
-
-    /**
-     * Complete model name prefixed with the app's one if any.
-     *
-     * It follows the same convention as Django's models for interoperability.
-     */
-    static get entity(): string {
-        return this.app ? `${this.app}.${this.modelName}` : this.modelName
     }
 
     /**
