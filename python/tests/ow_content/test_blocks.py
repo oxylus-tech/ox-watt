@@ -21,6 +21,9 @@ class TestDynamicBlock:
         assert "<b>test</b>" in result
         assert "<b>test 2</b>" in result
 
+    def test_get_param_attrs(self, renderer, dyn_block):
+        assert dyn_block.get_param_attrs(renderer) == {"data-block": {dyn_block.name}}
+
 
 class TestVariableBlock:
     @pytest.fixture
@@ -45,3 +48,6 @@ class TestVariableBlock:
         assert "{{ name }}" in result
         assert "{{ contact.last_name }}" in result
         assert "{{ wrong }}" not in result
+
+    def test_get_param_attrs(self, renderer, var_block):
+        assert var_block.get_param_attrs(renderer) == {"data-block": {var_block.name}, "data-block-variable": None}

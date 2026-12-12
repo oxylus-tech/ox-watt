@@ -52,7 +52,6 @@ class Settings(conf.Settings):
     """ Allowed inline tags styles. """
     ALLOWED_URL_SCHEMES = ["https", "mailto", "tel"]
     """ Allowed URL protocols. """
-
     STATIC_DIR = "ox_content/bundles"
     """ Directory in static where to store bundles. """
     TEMPLATE_DIR = "ox_content/bundles"
