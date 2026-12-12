@@ -1,5 +1,4 @@
-from dataclasses import field
-from typing import Any, ClassVar, Generic, TypeVar
+from typing import ClassVar, Generic, TypeVar
 
 from rest_framework import serializers
 
@@ -16,27 +15,27 @@ type FieldMapDesc = dict[str, str] | str
 """
 Described how a single backend field is mapped.
 
-It can either be a string (ADM field name), or a dict of options. In this last
-case, it MUST have a ``__name__`` item with its value to the ADM field name.
+It can either be a string (ADM field type), or a dict of options. In this last
+case, it MUST have a ``__type__`` item with its value to the ADM field name.
 """
 
-type FieldMap[TF] = dict[TF, FieldMapDesc]
+type FieldsMap[TF] = dict[TF, FieldMapDesc]
 """
 Described how backend fields are mapped.
 """
 
 
-SERIALIZER_FIELDS_MAP: FieldMap = {
+SERIALIZER_FIELDS_MAP: FieldsMap = {
     serializers.CharField: {
-        "__name__": "StringField",
+        "__type__": "StringField",
         "min_length": "minLength",
         "max_length": "maxLength",
         "allow_blank": "allowBlank",
     },
-    serializers.IntegerField: {"__name__": "IntegerField", "min_value": "min", "max_value": "max"},
-    serializers.BigIntegerField: {"__name__": "IntegerField", "min_value": "min", "max_value": "max"},
-    serializers.FloatField: {"__name__": "NumberField", "min_value": "min", "max_value": "max"},
-    serializers.DecimalField: {"__name__": "NumberField", "min_value": "min", "max_value": "max"},
+    serializers.IntegerField: {"__type__": "IntegerField", "min_value": "min", "max_value": "max"},
+    serializers.BigIntegerField: {"__type__": "IntegerField", "min_value": "min", "max_value": "max"},
+    serializers.FloatField: {"__type__": "NumberField", "min_value": "min", "max_value": "max"},
+    serializers.DecimalField: {"__type__": "NumberField", "min_value": "min", "max_value": "max"},
     serializers.DateField: "DateField",
     serializers.DateTimeField: "DateField",
     serializers.JSONField: "JSONField",
@@ -48,30 +47,51 @@ SERIALIZER_FIELDS_MAP: FieldMap = {
 
 
 class BaseConvert(Generic[TM, TF]):
-    map: ClassVar[FieldMap] = field(default_factory=dict)
+    field_map: ClassVar[dict[str, str]]
+    fields_map: ClassVar[FieldsMap]
 
-    def get_field(self, item: TF, options: dict[str, Any]) -> tuple[str, AdmField] | None:
-        """Return the AdmField from the provided backend type."""
-        map = self.get_field_map(item)
+    def get_adm_field(self, field: TF, **kwargs) -> AdmField | None:
+        """
+        Return the AdmField from the provided backend field.
 
-        if isinstance(map, str):
-            name = map
-        else:
-            name = map.pop("__name__")
+        :param field: the field to map into AdmField.
+        :param **kwargs: override attributes (except for ``options`` that is merged).
+        :returns: an AdmField instance mapped from the provided backend field
+        """
+        ty, opts_map = self.get_adm_field_map(field)
 
-        return [name, AdmField()]
-        # TODO:
-        # - map to AdmField.options from the provided item's values
-        # - options as AdmField kwargs.
+        # map adm field attributes
+        attrs = {
+            k: v
+            for k, v in ((adm_attr, getattr(field, attr, None)) for attr, adm_attr in self.field_map.items())
+            if v is not None
+        }
+        options = {
+            k: v
+            for k, v in ((adm_attr, getattr(field, attr, None)) for attr, adm_attr in opts_map.items())
+            if v is not None
+        }
+        options.update(kwargs.pop("options", {}))
 
-    def get_field_map(self, item: TF) -> FieldMapDesc | None:
+        attrs.update(**kwargs)
+        attrs["options"] = options
+        return AdmField(**attrs)
+
+    def get_adm_field_map(self, item: TF) -> FieldMapDesc:
         """Return the field map from the provided backend type."""
-        if field_map := self.map.get(type(item)):
-            return field_map
+        field_map = self.fields_map.get(type(item))
+        if not field_map:
+            # fallback using isinstance
+            for ty, map in self.fields_map.items():
+                if isinstance(item, ty):
+                    field_map = map
 
-        # fallback using isinstance
-        for ty, field_map in self.map.items():
-            if isinstance(item, ty):
+        match field_map:
+            case str():
+                return {"__type__": field_map}
+            case None:
+                return {"__type__": "Field"}
+            case dict():
                 return field_map
-
-        return None
+            case _:
+                raise ValueError(f"Invalid field map `{field_map}`")
