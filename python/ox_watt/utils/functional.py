@@ -1,7 +1,7 @@
 from typing import Any, Callable
 
 
-__all__ = ("get_member", "resolve_path")
+__all__ = ("get_member", "resolve_path", "get_mapped_values")
 
 
 def get_member(item, name) -> Any | None:
@@ -19,6 +19,20 @@ def resolve_path(root, path: str, sep: str = ".", get: Callable[[Any, str], Any]
     """
     Resolve a path from a root object.
 
+    Example:
+
+    .. code-block:: python
+
+        @dataclass
+        class Item:
+            name: str
+            value: int
+
+        item = Item("Alice", 123)
+        root = {"foo": {"bar": item}}
+        assert resolve_path(root, "foo.bar") is item
+        assert resolve_path(root, "foo/bar/name", sep="/") == "Alice"
+
     :param root: root object.
     :param path: path to nested child or attribute.
     :param sep: path names separator.
@@ -34,3 +48,26 @@ def resolve_path(root, path: str, sep: str = ".", get: Callable[[Any, str], Any]
             return None
         item = get(item, stem)
     return item
+
+
+def get_mapped_values(item: object | dict[str, Any], map: dict[str, str], resolve: bool = False) -> dict[str, Any]:
+    """
+    Return a dict of values from the provided item using the provided mapping.
+
+    :param item: the object to get values from
+    :param map: the mapping, as dict of ``{source_attr: dest_attr}``
+    :param resolve: resolve each mapping using :py:func:`resolve_path`.
+    """
+    if resolve:
+        getter = resolve_path
+    elif isinstance(item, dict):
+
+        def getter(i, a):
+            i.get(a)
+
+    else:
+
+        def getter(i, a):
+            getattr(i, a, None)
+
+    return {dest_attr: getter(item, src_attr) for src_attr, dest_attr in map.items()}

@@ -6,8 +6,8 @@ import { useAction } from '@/ui/composables/actions';
  * Optional properties used to customize an action fixture.
  */
 interface CreateActionOptions {
-    /** Action helper text. */
-    help?: string;
+    /** Action descriptioner text. */
+    description?: string;
 
     /** Action icon. */
     icon?: string;
@@ -42,7 +42,7 @@ export function createAction(
         {
             name,
             title,
-            help: options.help,
+            description: options.description,
             icon: options.icon,
             href: options.href,
             isVisible: options.isVisible,

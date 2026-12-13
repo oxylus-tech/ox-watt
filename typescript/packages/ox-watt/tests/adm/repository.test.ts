@@ -73,8 +73,8 @@ describe('Repository', () => {
         it('returns the model name', () => {
             const { articles, users } = useDb();
 
-            expect(articles.modelName).toBe('Article');
-            expect(users.modelName).toBe('User');
+            expect(articles.modelName).toBe('article');
+            expect(users.modelName).toBe('user');
         });
     });
 

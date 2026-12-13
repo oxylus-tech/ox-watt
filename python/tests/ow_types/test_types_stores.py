@@ -1,45 +1,28 @@
-import pytest
-from pydantic import BaseModel
-
 from ox_watt.utils.stores import KeyedStore
 from ox_watt.types.stores import StoreAsList
+from ..conftest import PyItem
 
 
-class Item(BaseModel):
-    name: str
-    value: int
-
-
-class MyStore(StoreAsList[Item]):
+class MyStore(StoreAsList[PyItem]):
     key = "name"
 
 
-@pytest.fixture
-def item():
-    return Item(name="foo", value=123)
-
-
-@pytest.fixture
-def item_1():
-    return Item(name="var", value=234)
-
-
 class TestStoreAsList:
-    def test_validate_with_list(self, item, item_1):
-        store = MyStore.validate([item, item_1])
-        assert store.get(item.name) is item
-        assert store.get(item_1.name) is item_1
+    def test_validate_with_list(self, py_item, py_item_1):
+        store = MyStore.validate([py_item, py_item_1])
+        assert store.get(py_item.name) is py_item
+        assert store.get(py_item_1.name) is py_item_1
 
-    def test_validate_with_keyed_store(self, item, item_1):
-        keyed_store = KeyedStore("name", [item, item_1])
+    def test_validate_with_keyed_store(self, py_item, py_item_1):
+        keyed_store = KeyedStore("name", [py_item, py_item_1])
         store = MyStore.validate(keyed_store)
 
-        assert store.get(item.name) is item
-        assert store.get(item_1.name) is item_1
+        assert store.get(py_item.name) is py_item
+        assert store.get(py_item_1.name) is py_item_1
 
-    def test_serialize(self, item, item_1):
-        store = MyStore.validate([item, item_1])
+    def test_serialize(self, py_item, py_item_1):
+        store = MyStore.validate([py_item, py_item_1])
         serialized = store.serialize()
 
         assert isinstance(serialized, list)
-        assert serialized == [item, item_1]
+        assert serialized == [py_item, py_item_1]

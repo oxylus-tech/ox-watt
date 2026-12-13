@@ -1,13 +1,6 @@
-from dataclasses import dataclass
 import pytest
 
 from ox_watt.utils.stores import KeyedStore
-
-
-@dataclass
-class Item:
-    name: str
-    value: int
 
 
 @pytest.fixture
@@ -15,40 +8,30 @@ def store():
     return KeyedStore("name")
 
 
-@pytest.fixture
-def item():
-    return Item("foo", 123)
-
-
-@pytest.fixture
-def item_1():
-    return Item("bar", 234)
-
-
 class TestStore:
-    def test_add(self, store, item):
-        store.add(item)
-        assert item.name in store
-        assert store.get(item.name) is item
+    def test_add(self, store, ds_item):
+        store.add(ds_item)
+        assert ds_item.name in store
+        assert store.get(ds_item.name) is ds_item
 
-    def test_extend(self, store, item, item_1):
-        store.extend((item, item_1))
+    def test_extend(self, store, ds_item, ds_item_1):
+        store.extend((ds_item, ds_item_1))
 
-        assert store.get(item.name) is item
-        assert store.get(item_1.name) is item_1
+        assert store.get(ds_item.name) is ds_item
+        assert store.get(ds_item_1.name) is ds_item_1
 
-    def test_get_key(self, store, item):
-        assert store.get_key(item) == item.name
+    def test_get_key(self, store, ds_item):
+        assert store.get_key(ds_item) == ds_item.name
         assert store.get_key({"name": "alice"}) == "alice"
 
-    def test_get_key_with_callable(self, store, item):
+    def test_get_key_with_callable(self, store, ds_item):
 
         store.key = lambda v: v.value
 
-        assert store.get_key(item) == item.value
+        assert store.get_key(ds_item) == ds_item.value
 
-    def test___setitem___check_key(self, store, item):
-        store[item.name] = item  # shall pass
+    def test___setitem___check_key(self, store, ds_item):
+        store[ds_item.name] = ds_item  # shall pass
 
         with pytest.raises(KeyError):
-            store["wrong-name"] = item
+            store["wrong-name"] = ds_item

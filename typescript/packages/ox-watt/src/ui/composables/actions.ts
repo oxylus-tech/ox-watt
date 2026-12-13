@@ -98,6 +98,7 @@ export function createAction<
     if(options.i18nPrefix) {
         const prefix = `${options.i18nPrefix}.${action.name}`;
 
+        console.log(">>>", prefix, action.title)
         if (!action.title)
             defineLazyTranslation(result, "title", `${prefix}.title`);
         if (!action.description)

@@ -34,13 +34,10 @@ const bindings = computed(() => {
             ? ''
             : props.description ?? action.definition.description,
         icon: action.definition.icon,
+        href: action.definition.href,
     };
 });
 
-watchEffect(() => {
-    console.log("OwAction title:", props.title);
-    console.log("OwAction description:", props.description);
-});
 
 /**
  * Exposes the resolved action and its presentation bindings.
@@ -62,6 +59,7 @@ defineExpose({
             :title="bindings.title"
             :description="bindings.description"
             :icon="bindings.icon"
+            :href="bindings.href"
             :disabled="bindings.disabled"
             @click="props.action.run?.(props.params)"
             />

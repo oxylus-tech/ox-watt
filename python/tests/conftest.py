@@ -1,7 +1,11 @@
+from dataclasses import dataclass
 from pathlib import Path
+
 import pytest
+from pydantic import BaseModel
 
 
+# ---- Paths and directories
 @pytest.fixture
 def data_path() -> Path:
     """Test data directory."""
@@ -38,3 +42,39 @@ def tests_data_path() -> Path:
 def tests_data_logo(tests_data_path) -> Path:
     """Tests data logo."""
     return tests_data_path / "oxylus-tech.jpg"
+
+
+# ---- Simple values
+@dataclass
+class DSItem:
+    """Simple dummy item."""
+
+    name: str
+    value: int
+
+
+class PyItem(BaseModel):
+    """Simple pydantic item model."""
+
+    name: str
+    value: int
+
+
+@pytest.fixture
+def ds_item():
+    return DSItem("foo", 123)
+
+
+@pytest.fixture
+def ds_item_1():
+    return DSItem("bar", 234)
+
+
+@pytest.fixture
+def py_item():
+    return PyItem(name="foo", value=123)
+
+
+@pytest.fixture
+def py_item_1():
+    return PyItem(name="var", value=234)

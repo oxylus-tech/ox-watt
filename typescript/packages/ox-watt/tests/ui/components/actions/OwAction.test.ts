@@ -55,7 +55,7 @@ describe('OwAction', () => {
 
     it('renders the action presentation properties', () => {
         const action = createAction('save', 'Save changes', {
-            help: 'Save the current document',
+            description: 'Save the current document',
             icon: 'mdi-content-save',
             href: '/save',
         });
@@ -70,25 +70,24 @@ describe('OwAction', () => {
         });
 
         const button = wrapper.get('[data-testid="action-button"]');
-
-        expect(button.attributes('href')).toBe('/save');
-        expect(button.attributes('prepend-icon')).toBe('mdi-content-save');
-        expect(button.attributes('aria-label')).toBe('Save changes');
-        expect(button.attributes('aria-description'))
+        expect(button.attributes('data-href')).toBe('/save');
+        expect(button.attributes('data-prepend-icon')).toBe('mdi-content-save');
+        expect(button.attributes('data-aria-label')).toBe('Save changes');
+        expect(button.attributes('data-aria-description'))
             .toBe('Save the current document');
-        expect(button.attributes('title')).toBe('Save the current document');
+        expect(button.attributes('data-title')).toBe('Save the current document');
     });
 
-    it('uses title and help props as presentation overrides', () => {
+    it('uses title and description props as presentation overrides', () => {
         const action = createAction('save', 'Save', {
-            help: 'Original help',
+            description: 'Original description',
         });
 
         const wrapper = mount(OwAction, {
             props: {
                 action,
                 title: 'Custom title',
-                help: 'Custom help',
+                description: 'Custom description',
             },
             global: {
                 stubs: {
@@ -101,8 +100,8 @@ describe('OwAction', () => {
 
         expect(button.text()).toBe('Custom title');
         // expect(button.attributes('aria-label')).toBe('Custom title');
-        // expect(button.attributes('aria-description')).toBe('Custom help');
-        expect(button.attributes('title')).toBe('Custom help');
+        // expect(button.attributes('aria-description')).toBe('Custom description');
+        expect(button.attributes('data-title')).toBe('Custom description');
     });
 
     it('uses an empty title when the action has no title', () => {
@@ -118,7 +117,7 @@ describe('OwAction', () => {
         });
 
         expect(wrapper.get('[data-testid="action-button"]').text()).toBe('');
-        expect(wrapper.get('[data-testid="action-button"]').attributes('aria-label'))
+        expect(wrapper.get('[data-testid="action-button"]').attributes('data-aria-label'))
             .toBe('');
     });
 
@@ -232,19 +231,19 @@ describe('OwAction', () => {
 
     it('exposes the action and its presentation bindings to the slot', () => {
         const action = createAction('save', 'Save', {
-            help: 'Save the document',
+            description: 'Save the document',
             icon: 'mdi-content-save',
         });
 
         const wrapper = mount(OwAction, {
             props: { action },
             slots: {
-                default: ({ action: slotAction, title, help, icon, disabled }) => h(
+                default: ({ action: slotAction, title, description, icon, disabled }) => h(
                     'div',
                     { class: 'custom-action' },
                     [
                         h('span', { class: 'title' }, title),
-                        h('span', { class: 'help' }, help),
+                        h('span', { class: 'description' }, description),
                         h('span', { class: 'icon' }, icon),
                         h('span', { class: 'disabled' }, String(disabled)),
                         h('span', { class: 'action-name' }, slotAction.definition.name),
@@ -255,7 +254,7 @@ describe('OwAction', () => {
 
         expect(wrapper.find('.custom-action').exists()).toBe(true);
         expect(wrapper.find('.title').text()).toBe('Save');
-        expect(wrapper.find('.help').text()).toBe('Save the document');
+        expect(wrapper.find('.description').text()).toBe('Save the document');
         expect(wrapper.find('.icon').text()).toBe('mdi-content-save');
         expect(wrapper.find('.disabled').text()).toBe('false');
         expect(wrapper.find('.action-name').text()).toBe('save');
@@ -272,9 +271,9 @@ describe('OwAction', () => {
         expect(wrapper.find('.custom-action').exists()).toBe(false);
     });
 
-    it('does not expose help as the button title when noHelp is enabled', () => {
+    it('does not expose description as the button title when noHelp is enabled', () => {
         const action = createAction('save', 'Save', {
-            help: 'Save the document',
+            description: 'Save the document',
         });
 
         const wrapper = mount(OwAction, {
@@ -290,6 +289,6 @@ describe('OwAction', () => {
         });
 
         expect(wrapper.get('[data-testid="action-button"]').attributes('title'))
-            .toBe('');
+            .toBe(undefined);
     });
 });

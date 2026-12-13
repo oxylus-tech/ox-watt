@@ -1,7 +1,9 @@
 import { reactive } from "vue";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi, beforeEach } from "vitest";
 
+import { i18n } from "@/i18n"
 import {
+    createAction,
     useAction,
     useNamedAction,
 } from "@/ui/composables/actions";
@@ -23,7 +25,7 @@ interface TestContext {
  * @param overrides - Properties overriding the default action definition.
  * @returns A test action definition.
  */
-function createAction(
+function createTestAction(
     overrides: Partial<Action<TestContext, void, unknown>> = {},
 ): Action<TestContext, void, unknown> {
     return {
@@ -56,6 +58,10 @@ function createTestToolset(
 
 
 describe("createAction", () => {
+    beforeEach(() => {
+        i18n.initialize({locale: "en", fallbackLocale: "en"})
+    })
+
     it("should not resolve translations when creating an action", () => {
         const action = createAction({
             name: "bold",
@@ -76,6 +82,7 @@ describe("createAction", () => {
         });
 
         const descriptor = Object.getOwnPropertyDescriptor(action, "title");
+        console.log(action)
 
         expect(descriptor?.get).toBeTypeOf("function");
 
@@ -105,7 +112,7 @@ describe("createAction", () => {
 
 describe("useAction", () => {
     it("creates an action instance from a definition", () => {
-        const definition = createAction();
+        const definition = createTestAction();
         const context: TestContext = {
             enabled: true,
             active: false,
@@ -122,7 +129,7 @@ describe("useAction", () => {
     });
 
     it("evaluates state callbacks against its context", () => {
-        const definition = createAction({
+        const definition = createTestAction({
             isVisible: context => context.value > 0,
             isEnabled: context => context.enabled,
             isActive: context => context.active,
@@ -149,7 +156,7 @@ describe("useAction", () => {
         });
 
         const action = useAction(
-            createAction({
+            createTestAction({
                 isVisible: context => context.value > 0,
                 isEnabled: context => context.enabled,
                 isActive: context => context.active,
@@ -178,7 +185,7 @@ describe("useAction", () => {
         };
 
         const run = vi.fn().mockResolvedValue("result");
-        const action = useAction(createAction({ run }), context);
+        const action = useAction(createTestAction({ run }), context);
 
         await expect(action.run()).resolves.toBe("result");
 
@@ -194,7 +201,7 @@ describe("useAction", () => {
         }));
 
         const action = useAction(
-            createAction({ run }),
+            createTestAction({ run }),
             { enabled: true, active: false, value: 0 },
         );
 
@@ -222,7 +229,7 @@ describe("useAction", () => {
         }));
 
         const action = useAction(
-            createAction({ run }),
+            createTestAction({ run }),
             { enabled: true, active: false, value: 0 },
             { concurrent: true },
         );
@@ -248,7 +255,7 @@ describe("useAction", () => {
         const error = new Error("Execution failed");
 
         const action = useAction(
-            createAction({
+            createTestAction({
                 run: vi.fn().mockRejectedValue(error),
             }),
             { enabled: true, active: false, value: 0 },
@@ -262,7 +269,7 @@ describe("useAction", () => {
 
 describe("useNamedAction", () => {
     it("resolves an action from a toolset", () => {
-        const definition = createAction();
+        const definition = createTestAction();
         const toolset = createTestToolset([definition]);
 
         const action = useNamedAction(toolset, "test");
@@ -289,8 +296,8 @@ describe("useNamedAction", () => {
 
     /*
     it("reacts when the registered action changes", () => {
-        const first = createAction({ title: "First" });
-        const second = createAction({ title: "Second" });
+        const first = createTestAction({ title: "First" });
+        const second = createTestAction({ title: "Second" });
         const toolset = createTestToolset([first]);
 
         const action = useNamedAction(toolset, "test");

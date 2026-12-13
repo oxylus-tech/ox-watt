@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Slots } from 'vue';
 
-import { mapSlots } from '../../src/utils/mapSlots';
+import { mapSlots } from '../../src/utils/slots';
 
 describe('mapSlots', () => {
     const defaultSlot = vi.fn();

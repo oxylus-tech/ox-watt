@@ -4,8 +4,8 @@ import { useAttrs } from "vue"
 const attrs = useAttrs()
 const props = defineProps<{
     title: string;
-    description: string;
-    icon: string;
+    description?: string;
+    icon?: string;
 }>()
 
 </script>

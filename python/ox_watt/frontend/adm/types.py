@@ -37,13 +37,16 @@ class AdmField:
     """ Field choices. """
 
 
+type AdmFields = dict[str, AdmField]
+
+
 @dataclass
 class AdmModel:
-    name: str
-    """ The model name. """
-    app: str
-    """ The model application label. """
+    entity: str | None = None
+    """ The model entity. """
     idField: str = "id"
     """ Field used as id. """
-    relations: list[AdmRelation] | None = None
+    relations: AdmRelations | None = None
     """ Model relations. """
+    fields: AdmFields | None = None
+    """ Model fields. """

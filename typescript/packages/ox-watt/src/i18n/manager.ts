@@ -140,7 +140,8 @@ export class I18nManager {
      */
     async initialize(options: I18nOptions): Promise<VueI18nInstance> {
         if (this.instance) {
-            throw new Error('I18nManager has already been initialized.');
+            console.warn('I18nManager has already been initialized. The previous initialized instance is used.');
+            return this.instance
         }
 
         const fallbackLocale = normalizeLocale(options.fallbackLocale);

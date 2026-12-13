@@ -104,12 +104,6 @@ export class Model extends Spec {
     private static _resolvedRelations?: RelationDefinitions;
 
     /**
-     * The name used to register this model class.
-     * It should match to corresponding backend's model if any.
-     */
-    static readonly modelName: string;
-
-    /**
      * Model unique entity identifier.
      *
      * It shall be understandable by the backend as eg. Django's models
@@ -118,9 +112,6 @@ export class Model extends Spec {
      * It is also used to target models using relations.
      */
     static readonly entity: string
-
-    /** Application name owning the model class. */
-    static readonly app?: string;
 
     /** Attribute name used as model id. */
     static readonly idField = 'id';
@@ -132,6 +123,27 @@ export class Model extends Spec {
     constructor(data: Record<string, unknown> = {}) {
         super();
         Object.assign(this, data);
+    }
+
+    /**
+     * The name used to register this model class.
+     * It should match to corresponding backend's model if any.
+     */
+    static get modelName(): string {
+        const value = this.entity.includes(".")
+                ? this.entity.split(".", 2)[1]
+                : this.entity
+        Object.defineProperty(this, "modelName", {value, writable: false, configurable: true})
+        return value
+    }
+
+    /** Application name owning the model class. */
+    static get app(): string|undefined {
+        const value = this.entity.includes(".")
+                ? this.entity.split(".", 2)[0]
+                : undefined
+        Object.defineProperty(this, "app", {value, writable: false, configurable: true})
+        return value
     }
 
     /** Return the instance's id as configured by the model (`idField`) */

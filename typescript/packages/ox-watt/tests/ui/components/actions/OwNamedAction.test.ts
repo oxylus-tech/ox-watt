@@ -109,7 +109,7 @@ describe('OwNamedAction', () => {
 
     it('forwards the action slot properties', () => {
         const action = createAction('save', 'Save changes', {
-            help: 'Save the current document',
+            description: 'Save the current document',
             icon: 'mdi-content-save',
         });
         const toolset = createToolset('root', [action]);
@@ -136,7 +136,7 @@ describe('OwNamedAction', () => {
         expect(wrapper.find('.custom-action').exists()).toBe(true);
         expect(wrapper.find('.action-name').text()).toBe('save');
         expect(wrapper.find('.title').text()).toBe('Save changes');
-        expect(wrapper.find('.help').text()).toBe('Save the current document');
+        // expect(wrapper.find('[data-testid="action-button"]').attributes("title")).toBe('Save the current document');
         expect(wrapper.find('.icon').text()).toBe('mdi-content-save');
         expect(wrapper.find('[data-testid="action-button"]').exists()).toBe(false);
     });

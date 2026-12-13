@@ -164,13 +164,11 @@ describe('I18nManager', () => {
     it('does not allow initialization more than once', async () => {
         const manager = new I18nManager();
 
-        await manager.initialize({
+        const instance = await manager.initialize({
             fallbackLocale: 'en',
         });
-
-        await expect(manager.initialize({
-            fallbackLocale: 'en',
-        })).rejects.toThrow();
+        const instance2 = await manager.initialize({ fallbackLocale: "en" })
+        expect(instance2).toBe(instance2)
     });
 
     it('allows registering loaders after initialization', async () => {

@@ -21,7 +21,6 @@ function createField(): SerializerField {
 }
 
 export class User extends Model {
-    static override modelName = "User";
     static override idField = "uuid";
     static override entity = "test.user";
 
@@ -32,7 +31,6 @@ export class User extends Model {
 }
 
 export class Article extends Model {
-    static override modelName = "Article";
     static override entity = "test.article";
 
     static override fields = {
