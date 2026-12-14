@@ -1,5 +1,6 @@
 from dataclasses import dataclass, field
-from typing import Any
+from enum import Enum
+from typing import Any, Type
 
 
 @dataclass
@@ -41,7 +42,15 @@ type AdmFields = dict[str, AdmField]
 
 
 @dataclass
-class AdmModel:
+class AdmEnum:
+    entity: str
+    """ The enum entity. """
+    members: dict[str, Any]
+    """ Enum members. """
+
+
+@dataclass
+class BaseAdmModel:
     entity: str | None = None
     """ The model entity. """
     idField: str = "id"
@@ -50,3 +59,13 @@ class AdmModel:
     """ Model relations. """
     fields: AdmFields | None = None
     """ Model fields. """
+
+
+@dataclass
+class AdmModel(BaseAdmModel):
+    choices: dict[str, AdmEnum]
+
+
+@dataclass
+class AdmConfig(BaseAdmModel):
+    choices: dict[str, Type[Enum]]

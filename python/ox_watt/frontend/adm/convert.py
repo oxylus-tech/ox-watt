@@ -63,12 +63,6 @@ class BaseConvert(Generic[TM, TF], ABC):
     def get_adm_field_options_map(self, field: TF) -> FieldMapDesc:
         """
         Return the field map from the provided backend type.
-
-        This includes:
-
-            - Main field mapping (:py:attr:`field_map`)
-
-
         """
         field_map = self.fields_map.get(type(field))
         if field_map is None:
