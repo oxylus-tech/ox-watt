@@ -8,7 +8,7 @@ import { ValidationError } from "@/adm/model.types";
 import type { ModelResolver } from "@/adm/model.types";
 
 class Author extends Model {
-    static override modelName = "Author";
+    static override entity = "test.Author";
 
     static override fields = {
         id: new IntegerField(),
@@ -17,7 +17,7 @@ class Author extends Model {
 }
 
 class Article extends Model {
-    static override modelName = "Article";
+    static override entity = "test.Article";
 
     static override fields = {
         id: new IntegerField(),

@@ -55,8 +55,8 @@ export interface ReactiveRepository<
     ): BaseUseApiResult<ApiResult<TModel> | null>;
 
 
-    set(model: TModel);
-    setMany(models: Iterable<TModel>);
+    set(model: TModel): void;
+    setMany(models: Iterable<TModel>): void;
     delete(id: unknown): boolean;
     clear(): void;
 }

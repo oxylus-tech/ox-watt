@@ -5,7 +5,7 @@ import { t } from '../i18n';
 import { ReactiveKeyedStore, type StoreGetOptions } from '../utils';
 
 import type { SerializerField, RelationDefinitions } from './model.types';
-import { Spec, type SpecClass, type SpecValidationOptions } from './spec';
+import { Schema, type SchemaClass, type SchemaValidationOptions } from './schema';
 
 
 export type ModelId = unknown;
@@ -14,20 +14,15 @@ export type ModelId = unknown;
 /**
  * Defines the static contract shared by all model classes.
  */
-export interface ModelClass<TModel extends Model = Model> extends SpecClass<ModelValidationOptions> {
+export interface ModelClass<TModel extends Model = Model> extends SchemaClass<ModelValidationOptions> {
     /** The fields declared by this model class. */
     fields: Record<string, SerializerField>;
-
-    /** The unique name used to register this model. */
-    modelName: string;
 
     /** The attribute name used as model id. */
     idField: string;
 
     /** The relations definitions. */
     relations: TModel["relations"]
-
-    entity: string;
 
     /**
      * Constructs an instance from already processed data.
@@ -85,14 +80,16 @@ export interface ModelDeserializeOptions {
 /**
  * Options controlling model validation.
  */
-export interface ModelValidationOptions extends SpecValidationOptions {}
+export interface ModelValidationOptions extends SchemaValidationOptions {}
 
 
 /**
  * Defines the structure and behavior of model instances.
  */
-export class Model extends Spec {
+export class Model extends Schema {
     [key: string]: unknown;
+
+    static override entityType: string = "models"
 
     /** The fields declared by this model class. */
     static fields: Record<string, SerializerField> = {};
@@ -102,16 +99,6 @@ export class Model extends Spec {
 
     /** Cached resolved relations for this model class. */
     private static _resolvedRelations?: RelationDefinitions;
-
-    /**
-     * Model unique entity identifier.
-     *
-     * It shall be understandable by the backend as eg. Django's models
-     * `lower_label`.
-     *
-     * It is also used to target models using relations.
-     */
-    static readonly entity: string
 
     /** Attribute name used as model id. */
     static readonly idField = 'id';
@@ -125,49 +112,9 @@ export class Model extends Spec {
         Object.assign(this, data);
     }
 
-    /**
-     * The name used to register this model class.
-     * It should match to corresponding backend's model if any.
-     */
-    static get modelName(): string {
-        const value = this.entity.includes(".")
-                ? this.entity.split(".", 2)[1]
-                : this.entity
-        Object.defineProperty(this, "modelName", {value, writable: false, configurable: true})
-        return value
-    }
-
-    /** Application name owning the model class. */
-    static get app(): string|undefined {
-        const value = this.entity.includes(".")
-                ? this.entity.split(".", 2)[0]
-                : undefined
-        Object.defineProperty(this, "app", {value, writable: false, configurable: true})
-        return value
-    }
-
     /** Return the instance's id as configured by the model (`idField`) */
     get $id(): ModelId {
         return this[(this.constructor as typeof Model).idField]
-    }
-
-    /**
-     * Return the key used in i18n.
-     *
-     * @param key: optional sub element key.
-     */
-    static i18nKey(key?: string): string {
-        let prefix = this.app ? `${this.app}.models.${this.modelName}` : `models.${this.modelName}`
-        if(key)
-            return prefix + "." + key
-        return prefix
-    }
-
-    /**
-     * Return a translation for this model.
-     */
-    static i18n(key?: string, ...args: unknown[]): string {
-        return Reflect.apply(t, this, [this.i18nKey(key), ...args]) as string
     }
 
     /** Return the model's (or one of its fields) translated label.
@@ -218,7 +165,7 @@ export class Model extends Spec {
         return this.getRelations()[name];
     }
 
-    // FIXME: move this into Spec.
+    // FIXME: move this into Schema.
     /**
      * Deserializes and validates model data.
      *
@@ -232,7 +179,7 @@ export class Model extends Spec {
     ): InstanceType<T> {
         if (typeof input !== 'object' || input === null || Array.isArray(input)) {
             throw new TypeError(
-                `Expected an object to deserialize "${this.modelName}".`,
+                `Expected an object to deserialize "${this.entity}".`,
             );
         }
 

@@ -12,7 +12,7 @@ import type { FieldConfig, FieldSet } from "@/adm/components/OwModelFields.types
  * Test model used by the component tests.
  */
 class TestModel extends Model {
-    static modelName = "TestModel";
+    static entity = "test.TestModel";
 
     static fields = {
         firstName: new StringField(),

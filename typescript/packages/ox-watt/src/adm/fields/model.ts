@@ -67,7 +67,7 @@ export class ModelField extends Field<ModelFieldConfig> {
 
         if (!(value instanceof model)) {
             throw new TypeError(
-                `Expected an instance of model "${model.modelName}".`,
+                `Expected an instance of model "${model.name}".`,
             );
         }
 

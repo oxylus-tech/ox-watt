@@ -64,7 +64,7 @@ function resolveField(config: string | FieldConfig): ResolvedField {
     const field = modelClass.getField(name);
 
     if (!field) {
-        throw new Error(`Unknown field "${name}" in model "${modelClass.modelName}".`);
+        throw new Error(`Unknown field "${name}" in model "${modelClass.entity}".`);
     }
 
     return {

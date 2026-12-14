@@ -88,8 +88,8 @@ export function createRepos<
     const entries: [string, RepositoryDefinition][] = isIterable(definitions)
         ? Array.from(definitions, (definition) => [
             definition instanceof Repository
-                ? definition.model.modelName
-                : definition.modelName,
+                ? definition.model.$name
+                : definition.$name,
             definition
         ])
         : Object.entries(definitions);

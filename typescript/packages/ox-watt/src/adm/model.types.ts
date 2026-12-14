@@ -3,11 +3,11 @@ import type { ShallowRef, MaybeRef } from 'vue'
 import type { Model, ModelClass, ModelSerializeOptions, ModelDeserializeOptions } from './model'
 import type { RepositoryModel, Repositories } from './repository'
 
-// ---- Spec
+// ---- Schema
 /**
- * Common contract for the fields of a Spec.
+ * Common contract for the fields of a Schema.
  */
-export interface ISpec {
+export interface ISchema {
 }
 
 /**

@@ -135,3 +135,47 @@ export function resolveTreePath<
     }
     return item
 }
+
+
+
+/**
+ * Cache the result of a getter on the object or class that accesses it.
+ *
+ * The first access evaluates the original getter and replaces it with
+ * a non-writable own property. Subsequent accesses return the cached value.
+ *
+ * Supports both instance and static getters.
+ *
+ * @param getter - Original getter implementation.
+ * @param context - Getter decorator context.
+ * @returns A replacement getter that caches its result.
+ *
+ * @example
+ *
+ * // Using TypeScript decorator
+ *
+ * class MyModel {
+ *    static entity = "users.User"
+ *
+ *    @cached
+ *    def get $app(): string | undefined {
+ *        return this.entity.includes(".") ? this.entity.split(".", 2)[0] : undefined
+ *    }
+ * }
+ */
+export function cachedProperty<This extends object, Value>(
+    getter: (this: This) => Value,
+    context: ClassGetterDecoratorContext<This, Value>
+): (this: This) => Value {
+    return function (this: This): Value {
+        const value = getter.call(this)
+
+        Object.defineProperty(this, context.name, {
+            value,
+            writable: false,
+            configurable: true
+        })
+
+        return value
+    }
+}

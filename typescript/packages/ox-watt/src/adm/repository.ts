@@ -217,7 +217,7 @@ export class Repository<
 
     /** Returns the name of the model managed by this repository. */
     get modelName(): string {
-        return this.model.modelName;
+        return this.model.$name;
     }
 
     /** Retrieves a model from model store by its identifier. */

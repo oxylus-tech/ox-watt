@@ -28,7 +28,7 @@ function createField(issues: ValidationIssue[] = []): SerializerField {
  */
 function createModel(fields: Record<string, SerializerField>) {
     return class TestModel extends Model {
-        static override modelName = "TestModel";
+        static override entity = "test.TestModel";
         static override fields = fields;
     };
 }
