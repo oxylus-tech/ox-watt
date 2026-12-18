@@ -7,7 +7,12 @@ Ox-Watt is an open-source collection of reusable libraries, utilities and develo
 
 Originally developed as part of the Oxylus ecosystem, Ox-Watt aims to extract and generalize technologies that can be reused independently in other projects.
 
-The project currently focuses on Python and TypeScript, with particular attention to software architecture, data management, developer productivity and integration with existing frameworks.
+The project currently focuses on Python and TypeScript, with particular attention to software architecture, data management, developer productivity and integration with existing frameworks:
+
+It uses for:
+
+- Python: Django, Django Rest Framework, Pydantic;
+- Typescript/Javascript: Vue, Vuetify;
 
 Goals
 -----
@@ -19,6 +24,71 @@ Ox-Watt follows a few core principles:
 * **Simplicity:** Prefer straightforward APIs and avoid unnecessary abstractions.
 * **Interoperability:** Integrate with existing languages, frameworks and development ecosystems.
 * **Open source:** Make reusable technologies available to the wider developer community.
+
+Features
+--------
+
+Features are presented by languages and modules. Note that this project is still under development so this list may
+not be accurate.
+
+Python
+~~~~~~
+
+Here are the main modules, but others are hidden. Check at the doc for more.
+
+``ox_watt.django``:
+
+- Models:
+    - Common models: names, uuid, colors, validation, etc.
+    - Trees: tree and leafs inspired by MPTT but more versatile and configurable
+    - SaveHook: provide ``on_save`` method being called whenever a model is saved (from queryset or the model itself).
+    - Locks: database locks allowing to execute concurrent tasks;
+    - Others: versioning, class fields, counter, DRF serializer field, pydantic data field.
+- Serializers:
+    - Expose model by uuid instead of internal id;
+    - RelatedField by model uuid;
+    - Nesting serializers and synchronization.
+- Various:
+    - Settings and configuration classes, allowing autodoc and reuse;
+    - Json Web Token: (de)serialization and views validation;
+
+``ox_watt.frontend``:
+
+- The glue between the typescript frontend (``ox-watt`` package) and the backend;
+- I18n locales generation to use on frontend;
+- Typescript models generation;
+- More to come (menus, actions, bootstrap, etc);
+
+``ox_watt.content`` (in conjuction with typscript ``@ox-watt/content``):
+
+- Richtext field edition and cleaning;
+- Dynamic content rendering in rich text content (as variables);
+- Views, models and serialization;
+
+``ox_watt.files``:
+
+- Customizable files and folders upload management (abstract models + configuration);
+- Preview and mime-type generations (multiple processors: documents, images, etc.);
+- Optimized file serving whilst allowing programmatic control (Nginx/Apache + unoptimized backend)
+
+
+Typescript
+~~~~~~~~~~
+
+``ox-watt``, integrating features with Vue and Vuetify:
+
+- ``adm``: models and schema declaration, (de-)serialization and validation, fetch and get, relationship, etc;
+- ``i18n``: localisation handling, including locales discovery and dynamic loading (built over ``vue-i18n``);
+- ``ui``: common UI patterns, as actions, menus, toolsets, etc.
+- ``utils``: functional utilities, stores, etc.
+- it also provides components and composables for each + extras ones (autocomplete from api, etc.);
+
+``@ox-watt/content``: counterpart of the ``ox_watt.content`` python:
+
+- Richtext editor (based on tiptap);
+- Toolsets and actions;
+- Dynamic blocks integration;
+
 
 Organization
 ------------
