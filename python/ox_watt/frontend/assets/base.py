@@ -86,7 +86,7 @@ class Assets(Owned):
     """
     includes: list[Asset] = field(default_factory=list)
     """ Exported assets. """
-    dependencies: list[Asset] = field(default_factory=list)
+    dependencies: list[Asset | Assets] = field(default_factory=list)
     """ Dependencies. """
 
     @cached_property
