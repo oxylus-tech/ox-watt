@@ -1,7 +1,25 @@
+from copy import copy
 from typing import Any, Callable
 
 
-__all__ = ("get_member", "resolve_path", "get_mapped_values")
+__all__ = ("Owned", "get_member", "resolve_path", "get_mapped_values")
+
+
+class Owned:
+    """Class designed to be owned by a parent one, referencing it.
+
+    The ``_owner`` attribute is set **after** instanciation, using
+    :py:meth:`contribute`. This method ensure to create a shallow
+    copy of self that can be referenced by owner class.
+    """
+
+    _owner: object | None = None
+
+    def contribute(self, owner: object):
+        """Copy self, assign owner and return."""
+        self = copy(self)
+        self._owner = owner
+        return self
 
 
 def get_member(item, name) -> Any | None:

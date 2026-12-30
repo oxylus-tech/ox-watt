@@ -109,7 +109,7 @@ export interface RelationSerializeOptions {
  * Definition of a relation on the model.
  */
 export interface RelationDefinition<TEntity extends string = string> {
-    /** Related model name. */
+    /** Related model entity. */
     repository: TEntity;
 
     /** Field on the current model containing the related identifier. */

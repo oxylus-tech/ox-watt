@@ -34,8 +34,12 @@ class AdmField:
 
     options: dict[str, Any] = field(default_factory=dict)
     """ Other field's extra options. """
-    choices: dict[str, Any] | None = None
-    """ Field choices. """
+    choices: str | None = None
+    """
+    Field choices, as AdmEnum name.
+
+    The enum shall be declared at
+    """
 
 
 type AdmFields = dict[str, AdmField]
@@ -68,4 +72,33 @@ class AdmModel(BaseAdmModel):
 
 @dataclass
 class AdmConfig(BaseAdmModel):
-    choices: dict[str, Type[Enum]]
+    """
+    Configuration used to generate an :py:class:`AdmModel`.
+
+    Common fields are reused as is. Other are generated.
+
+    .. code-block:: python
+
+        from .models import Visibility
+
+        config = AdmConfig(
+            entity="cms.Article",
+            choices={
+                # using an import path to a typescript object.
+                "Status": "./types",
+                # using a Choice class
+                "Visibility": Visibility,
+            }
+        )
+
+    """
+
+    choices: dict[str, Type[Enum] | str]
+    """
+    Enums by name (as typescript class name).
+
+    The value can either be:
+
+    - An enum class (Django Choices subclass)
+    - Or a typescript import string, as ``/path/to/module``
+    """
